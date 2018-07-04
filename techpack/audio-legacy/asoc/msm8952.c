@@ -23,6 +23,9 @@
 #include <asoc/msm-cdc-pinctrl.h>
 #include "msm8952.h"
 #include "msm-pcm-voice-v2.h"
+#ifdef CONFIG_SND_SOC_TAS2560
+#include <sound/tas2560_algo.h>
+#endif
 
 #define DRV_NAME "msm8952-asoc-wcd"
 
@@ -3050,6 +3053,27 @@ static struct snd_soc_dai_link msm8952_quin_dai_link[] = {
 	#endif
 };
 
+#ifdef CONFIG_SND_SOC_TAS2560
+static struct snd_soc_dai_link msm8952_tas2560_quin_dai_link[] = {
+	{
+		.name = LPASS_BE_QUIN_MI2S_RX,
+		.stream_name = "Quinary MI2S Playback",
+		.cpu_dai_name = "msm-dai-q6-mi2s.4",
+		.platform_name = "msm-pcm-routing",
+		.codec_dai_name = "tas2560 ASI1",
+		.codec_name = "tas2560.2-004f",
+		.init = tas2560_algo_routing_init,
+		.no_pcm = 1,
+		.dpcm_playback = 1,
+		.id = MSM_BACKEND_DAI_QUINARY_MI2S_RX,
+		.be_hw_params_fixup = msm_mi2s_rx_be_hw_params_fixup,
+		.ops = &msm8952_quin_mi2s_be_ops,
+		.ignore_pmdown_time = 1, /* dai link has playback support */
+		.ignore_suspend = 1,
+	},
+};
+#endif
+
 static struct snd_soc_dai_link msm8952_split_a2dp_dai_link[] = {
 	{
 		.name = LPASS_BE_INT_BT_A2DP_RX,
@@ -3544,6 +3568,12 @@ static struct snd_soc_card *msm8952_populate_sndcard_dailinks(
 		memcpy(dailink + len1, msm8952_hdmi_dba_dai_link,
 				sizeof(msm8952_hdmi_dba_dai_link));
 		len1 += ARRAY_SIZE(msm8952_hdmi_dba_dai_link);
+#ifdef CONFIG_SND_SOC_TAS2560
+	} else if (of_property_read_bool(dev->of_node, "ti,have-tas2560")) {
+		memcpy(dailink + len1, msm8952_tas2560_quin_dai_link,
+				sizeof(msm8952_tas2560_quin_dai_link));
+		len1 += ARRAY_SIZE(msm8952_tas2560_quin_dai_link);
+#endif
 	} else {
 		dev_dbg(dev, "%s(): No hdmi dba present, add quin dai\n",
 				__func__);

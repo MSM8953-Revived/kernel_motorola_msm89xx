@@ -22,6 +22,9 @@
 #include <ipc/apr_tal.h>
 #include "adsp_err.h"
 #include "q6afecal-hwdep.h"
+#ifdef CONFIG_SND_SOC_TAS2560
+#include <sound/tas2560_algo.h>
+#endif
 
 #define WAKELOCK_TIMEOUT	5000
 #define AFE_CLK_TOKEN	1024
@@ -935,6 +938,18 @@ static bool afe_token_is_valid(uint32_t token)
 	return true;
 }
 
+#ifdef CONFIG_SND_SOC_TAS2560
+static int32_t (*tas2560_algo_callback)(struct apr_client_data *data);
+
+int tas2560_algo_afe_set_callback(
+	int32_t (*tas2560_algo_callback_func)(struct apr_client_data *data))
+{
+	tas2560_algo_callback = tas2560_algo_callback_func;
+	return 0;
+}
+EXPORT_SYMBOL(tas2560_algo_afe_set_callback);
+#endif
+
 static int32_t afe_callback(struct apr_client_data *data, void *priv)
 {
 	uint16_t i = 0;
@@ -1032,6 +1047,19 @@ static int32_t afe_callback(struct apr_client_data *data, void *priv)
 			return 0;
 		}
 #endif /*CONFIG_SND_SOC_TFA9874*/
+
+#ifdef CONFIG_SND_SOC_TAS2560
+		if (data->payload_size >= 2 * sizeof(uint32_t) &&
+		    (payload[1] == AFE_TAS2560_ALGO_MODULE_RX ||
+		     payload[1] == AFE_TAS2560_ALGO_MODULE_TX)) {
+			if (tas2560_algo_callback)
+				tas2560_algo_callback(data);
+			atomic_set(&this_afe.state, 0);
+			wake_up(&this_afe.wait[data->token]);
+
+			return 0;
+		}
+#endif
 
 		if (data->opcode == AFE_PORT_CMDRSP_GET_PARAM_V3)
 			param_id_pos = 4;
@@ -1529,6 +1557,14 @@ static int afe_apr_send_pkt(void *data, wait_queue_head_t *wait)
 	mutex_unlock(&this_afe.afe_apr_lock);
 	return ret;
 }
+
+#ifdef CONFIG_SND_SOC_TAS2560
+int tas2560_algo_afe_apr_send_pkt(void *data, int index)
+{
+	return afe_apr_send_pkt(data, &this_afe.wait[index]);
+}
+EXPORT_SYMBOL(tas2560_algo_afe_apr_send_pkt);
+#endif
 /*
  * afe_apr_send_clk_pkt : returns 0 on success, negative otherwise.
  */
