@@ -9,6 +9,7 @@
 #define INITRAMFS_STR_FIND "skip_initramf"
 #define INITRAMFS_STR_REPLACE "want_initramf"
 #define INITRAMFS_STR_LEN (sizeof(INITRAMFS_STR_FIND) - 1)
+#define ANDROID_FORCE_NORMAL_BOOT_STR " androidboot.force_normal_boot=1"
 
 static char proc_command_line[COMMAND_LINE_SIZE];
 
@@ -23,6 +24,10 @@ static void __init proc_command_line_init(void)
 		return;
 
 	memcpy(offset_addr, INITRAMFS_STR_REPLACE, INITRAMFS_STR_LEN);
+
+	if (IS_ENABLED(CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT))
+		strlcat(proc_command_line, ANDROID_FORCE_NORMAL_BOOT_STR,
+			COMMAND_LINE_SIZE);
 }
 #endif
 
