@@ -119,6 +119,7 @@ struct etspi_data {
 	dev_t devt;
 	spinlock_t spi_lock;
 	struct platform_device *spi;
+	struct platform_device *navi_device;	/* egis_input */
 	struct list_head device_entry;
 
 	/* buffer is NULL unless this device is open (users > 0) */
