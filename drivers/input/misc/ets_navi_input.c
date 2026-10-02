@@ -742,38 +742,38 @@ void sysfs_egis_init(struct etspi_data *etspi)
 	int status;
 
 	DEBUG_PRINT("Egis navigation driver, egis_input device init\n");
-	etspi->spi = platform_device_alloc("egis_input", -1);
-	if (!etspi->spi) {
+	etspi->navi_device = platform_device_alloc("egis_input", -1);
+	if (!etspi->navi_device) {
 		pr_err("Egis navigation driver, platform_device_alloc fail\n");
 		return;
 	}
 
-	status = platform_device_add(etspi->spi);
+	status = platform_device_add(etspi->navi_device);
 	if (status != 0) {
 		pr_err("Egis navigation driver, platform_device_add fail\n");
-		platform_device_put(etspi->spi);
+		platform_device_put(etspi->navi_device);
 		return;
 	}
 
-	dev_set_drvdata(&etspi->spi->dev, etspi);
-	status = sysfs_create_group(&etspi->spi->dev.kobj, &attribute_group);
+	dev_set_drvdata(&etspi->navi_device->dev, etspi);
+	status = sysfs_create_group(&etspi->navi_device->dev.kobj, &attribute_group);
 	if (status) {
 		pr_err("Egis navigation driver, could not create sysfs\n");
-		platform_device_del(etspi->spi);
-		platform_device_put(etspi->spi);
+		platform_device_del(etspi->navi_device);
+		platform_device_put(etspi->navi_device);
 		return;
 	}
 
-	kobject_uevent(&etspi->spi->dev.kobj, KOBJ_CHANGE);  // chengql2
+	kobject_uevent(&etspi->navi_device->dev.kobj, KOBJ_CHANGE);  // chengql2
 }
 
 void sysfs_egis_destroy(struct etspi_data *etspi)
 {
 	DEBUG_PRINT("Egis navigation driver, %s\n", __func__);
 
-	if (etspi->spi) {
-		sysfs_remove_group(&etspi->spi->dev.kobj, &attribute_group);
-		platform_device_del(etspi->spi);
-		platform_device_put(etspi->spi);
+	if (etspi->navi_device) {
+		sysfs_remove_group(&etspi->navi_device->dev.kobj, &attribute_group);
+		platform_device_del(etspi->navi_device);
+		platform_device_put(etspi->navi_device);
 	}
 }

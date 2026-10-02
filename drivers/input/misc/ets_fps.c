@@ -61,7 +61,7 @@
 #ifdef CONFIG_HAS_WAKELOCK
 static struct wake_lock ets_wake_lock;
 #else
-static struct wakeup_source ets_wake_lock;
+static struct wakeup_source *ets_wake_lock;
 #endif
 /*
  * FPS interrupt table
@@ -207,9 +207,9 @@ static DECLARE_WAIT_QUEUE_HEAD(interrupt_waitq);
  *		Function Return
  */
 
-void interrupt_timer_routine(unsigned long _data)
+void interrupt_timer_routine(struct timer_list *t)
 {
-	struct interrupt_desc *bdata = (struct interrupt_desc *)_data;
+	struct interrupt_desc *bdata = from_timer(bdata, t, timer);
 
 	DEBUG_PRINT("FPS interrupt count = %d", bdata->int_count);
 	if (bdata->int_count >= bdata->detect_threshold) {
@@ -232,7 +232,7 @@ static irqreturn_t fp_eint_func(int irq, void *dev_id)
 #ifdef CONFIG_HAS_WAKELOCK
 	wake_lock_timeout(&ets_wake_lock, msecs_to_jiffies(1500));
 #else
-	__pm_wakeup_event(&ets_wake_lock, 1500);
+	__pm_wakeup_event(ets_wake_lock, 1500);
 #endif
 	return IRQ_HANDLED;
 }
@@ -249,7 +249,7 @@ static irqreturn_t fp_eint_func_ll(int irq, void *dev_id)
 #ifdef CONFIG_HAS_WAKELOCK
 	wake_lock_timeout(&ets_wake_lock, msecs_to_jiffies(1500));
 #else
-	__pm_wakeup_event(&ets_wake_lock, 1500);
+	__pm_wakeup_event(ets_wake_lock, 1500);
 #endif
 	return IRQ_RETVAL(IRQ_HANDLED);
 }
@@ -603,11 +603,10 @@ int etspi_platformInit(struct etspi_data *etspi, bool init)
 					__func__);
 				goto etspi_platformInit_18v_failed;
 			}
-			gpio_direction_output(etspi->vdd_18v_Pin, 1);
+			status = gpio_direction_output(etspi->vdd_18v_Pin, 1);
 			if (status < 0) {
 				pr_err("%s gpio_direction_output vdd_18v_Pin failed\n",
 						__func__);
-				status = -EBUSY;
 				goto etspi_platformInit_18v_set_failed;
 			}
 
@@ -623,11 +622,10 @@ int etspi_platformInit(struct etspi_data *etspi, bool init)
 					__func__);
 				goto etspi_platformInit_33v_failed;
 			}
-			gpio_direction_output(etspi->vcc_33v_Pin, 1);
+			status = gpio_direction_output(etspi->vcc_33v_Pin, 1);
 			if (status < 0) {
 				pr_err("%s gpio_direction_output vcc_33v_Pin failed\n",
 						__func__);
-				status = -EBUSY;
 				goto etspi_platformInit_33v_set_failed;
 			}
 			gpio_set_value(etspi->vcc_33v_Pin, 1);
@@ -641,11 +639,10 @@ int etspi_platformInit(struct etspi_data *etspi, bool init)
 				__func__);
 			goto etspi_platformInit_rst_failed;
 		}
-		gpio_direction_output(etspi->rstPin, 1);
+		status = gpio_direction_output(etspi->rstPin, 1);
 		if (status < 0) {
 			pr_err("%s gpio_direction_output Reset failed\n",
 					__func__);
-			status = -EBUSY;
 			goto etspi_platformInit_rst_set_failed;
 		}
 		/* gpio_set_value(etspi->rstPin, 1); */
@@ -930,7 +927,8 @@ static int etspi_remove(struct platform_device *pdev)
 #ifdef CONFIG_HAS_WAKELOCK
 	wake_lock_destroy(&ets_wake_lock);
 #else
-	wakeup_source_trash(&ets_wake_lock);
+	wakeup_source_unregister(ets_wake_lock);
+	ets_wake_lock = NULL;
 #endif
 	del_timer_sync(&fps_ints.timer);
 	etspi_create_device(etspi, false);
@@ -952,6 +950,9 @@ static int etspi_probe(struct platform_device *pdev)
 	DEBUG_PRINT("%s initial\n", __func__);
 
 	etspi = devm_kzalloc(dev, sizeof(*etspi), GFP_KERNEL);
+	if (!etspi)
+		return -ENOMEM;
+
 	dev_set_drvdata(dev, etspi);
 	etspi->spi = pdev;
 
@@ -1002,12 +1003,17 @@ static int etspi_probe(struct platform_device *pdev)
 	etspi_reset(etspi);
 
 	/* the timer is for ET310 */
-	setup_timer(&fps_ints.timer, interrupt_timer_routine, (unsigned long)&fps_ints);
+	timer_setup(&fps_ints.timer, interrupt_timer_routine, 0);
 	add_timer(&fps_ints.timer);
 #ifdef CONFIG_HAS_WAKELOCK
 	wake_lock_init(&ets_wake_lock, WAKE_LOCK_SUSPEND, "ets_wake_lock");
 #else
-	wakeup_source_init(&ets_wake_lock, "ets_wake_lock");
+	ets_wake_lock = wakeup_source_register(dev, "ets_wake_lock");
+	if (!ets_wake_lock) {
+		pr_err("%s wakeup_source_register failed\n", __func__);
+		status = -ENOMEM;
+		goto etspi_create_group_failed;
+	}
 #endif
 	DEBUG_PRINT("  add_timer ---- \n");
 	DEBUG_PRINT("%s : initialize success %d\n",
@@ -1033,7 +1039,8 @@ etspi_create_group_failed:
 #ifdef CONFIG_HAS_WAKELOCK
 	wake_lock_destroy(&ets_wake_lock);
 #else
-	wakeup_source_trash(&ets_wake_lock);
+	wakeup_source_unregister(ets_wake_lock);
+	ets_wake_lock = NULL;
 #endif
 	del_timer_sync(&fps_ints.timer);
 	etspi_create_device(etspi, false);
