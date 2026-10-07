@@ -1570,8 +1570,6 @@ void SetStateAttachedSink(void)
 	DeviceWrite(regMask, 1, &Registers.Mask.byte);
 	loopCounter = 0;
 
-	if(chip->dual_role)
-		dual_role_instance_changed(chip->dual_role);
 	ConnState = AttachedSink;	// Set the state machine variable to Attached.Sink
 	setStateSink();
 	platform_notify_cc_orientation(blnCCPinIsCC2);
@@ -1581,6 +1579,8 @@ void SetStateAttachedSink(void)
 	platform_toggleAudioSwitch(fsa_usb_mode);
 	usbc_psy.type = POWER_SUPPLY_TYPE_USBC_SINK;
 	power_supply_changed(usbc_psy_dev);
+	if (chip->dual_role)
+		dual_role_instance_changed(chip->dual_role);
 }
 #endif // FSC_HAVE_SNK
 
