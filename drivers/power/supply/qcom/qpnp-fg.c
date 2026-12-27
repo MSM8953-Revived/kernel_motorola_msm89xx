@@ -37,10 +37,6 @@
 #include <linux/string_helpers.h>
 #include <linux/alarmtimer.h>
 #include <linux/qpnp/qpnp-revid.h>
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-#include <xiaomi-msm8953/mach.h>
-#endif
-
 /* Register offsets */
 
 /* Interrupt offsets */
@@ -570,7 +566,6 @@ struct fg_chip {
 	int			ocv_junction_p1p2;
 	int			ocv_junction_p2p3;
 	int			nom_cap_uah;
-	int			design_cap_uah;
 	int			actual_cap_uah;
 	int			status;
 	int			prev_status;
@@ -2027,6 +2022,11 @@ static void fg_handle_battery_insertion(struct fg_chip *chip)
 	schedule_delayed_work(&chip->batt_profile_init, 0);
 	cancel_delayed_work(&chip->update_sram_data);
 	schedule_delayed_work(&chip->update_sram_data, msecs_to_jiffies(0));
+}
+
+static int soc_to_setpoint(int soc)
+{
+	return DIV_ROUND_CLOSEST(soc * 255, 100);
 }
 
 static void batt_to_setpoint_adc(int vbatt_mv, u8 *data)
@@ -4631,14 +4631,6 @@ static int fg_power_get_property(struct power_supply *psy,
 			val->intval = 1;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		/*
-		 * If a design capacity is configured via DT, report that;
-		 * otherwise fall back to the profile's nominal capacity from SRAM.
-		 */
-		if (chip->design_cap_uah > 0) {
-			val->intval = chip->design_cap_uah;
-			break;
-		}
 		val->intval = chip->nom_cap_uah;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
@@ -7002,20 +6994,6 @@ static int fg_of_init(struct fg_chip *chip)
 	const char *data;
 	struct device_node *node = chip->pdev->dev.of_node;
 	u32 temp[2] = {0};
-	u32 cap_mah;
-
-	rc = of_property_read_u32(node, "qcom,design-capacity-uah",
-					&chip->design_cap_uah);
-	if (rc) {
-		rc = of_property_read_u32(node,
-					"charge-full-design-microamp-hours",
-					&chip->design_cap_uah);
-	}
-	if (rc) {
-		if (!of_property_read_u32(node, "qcom,design-capacity-mah",
-						&cap_mah))
-			chip->design_cap_uah = cap_mah * 1000;
-	}
 
 	OF_READ_SETTING(FG_MEM_SOFT_HOT, "warm-bat-decidegc", rc, 1);
 	OF_READ_SETTING(FG_MEM_SOFT_COLD, "cool-bat-decidegc", rc, 1);
@@ -8025,7 +8003,6 @@ static int fg_common_hw_init(struct fg_chip *chip)
 	int rc;
 	int resume_soc_raw;
 	u8 val;
-	enum xiaomi_msm8953_mach_types mach = xiaomi_msm8953_mach_get();
 
 	update_iterm(chip);
 	update_cutoff_voltage(chip);
@@ -8054,12 +8031,8 @@ static int fg_common_hw_init(struct fg_chip *chip)
 	}
 
 	rc = fg_mem_masked_write(chip, settings[FG_MEM_DELTA_SOC].address, 0xFF,
-		(mach == XIAOMI_MSM8953_MACH_MIDO ||
-		 mach == XIAOMI_MSM8953_MACH_SAKURA ||
-		 mach == XIAOMI_MSM8953_MACH_VINCE ||
-		 mach == XIAOMI_MSM8953_MACH_TIFFANY) ? 1 : settings[FG_MEM_DELTA_SOC].value,
+			soc_to_setpoint(settings[FG_MEM_DELTA_SOC].value),
 		settings[FG_MEM_DELTA_SOC].offset);
-	
 	if (rc) {
 		pr_err("failed to write delta soc rc=%d\n", rc);
 		return rc;
@@ -9212,38 +9185,6 @@ static struct platform_driver fg_driver = {
 
 static int __init fg_init(void)
 {
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-	enum xiaomi_msm8953_mach_types mach = xiaomi_msm8953_mach_get();
-
-	if (mach == XIAOMI_MSM8953_MACH_YSL) {
-		fg_sram_update_period_ms = 30000 / 3;
-	} else {
-		fg_sram_update_period_ms = 3000;
-	}
-
-	if (mach == XIAOMI_MSM8953_MACH_VINCE ||
-	    mach == XIAOMI_MSM8953_MACH_SAKURA ||
-	    mach == XIAOMI_MSM8953_MACH_TIFFANY) {
-		
-		settings[FG_MEM_SOFT_COLD].value = 150;
-		settings[FG_MEM_SOFT_HOT].value = 450;
-		settings[FG_MEM_HARD_COLD].value = 0;
-		
-		if (mach == XIAOMI_MSM8953_MACH_VINCE) {
-			settings[FG_MEM_HARD_HOT].value = 550;
-		} else {
-			settings[FG_MEM_HARD_HOT].value = 450;
-		}
-	}
-
-	if (mach == XIAOMI_MSM8953_MACH_VINCE ||
-	    mach == XIAOMI_MSM8953_MACH_SAKURA ||
-	    mach == XIAOMI_MSM8953_MACH_TIFFANY ||
-	    mach == XIAOMI_MSM8953_MACH_MIDO) {
-		
-		settings[FG_MEM_VBAT_EST_DIFF].value = 200;
-	}
-#endif
 	return platform_driver_register(&fg_driver);
 }
 

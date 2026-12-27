@@ -43,9 +43,6 @@
 #include <linux/ktime.h>
 #include <linux/extcon-provider.h>
 #include <linux/pmic-voter.h>
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-#include <xiaomi-msm8953/mach.h>
-#endif
 #include <linux/iio/consumer.h>
 
 /* Mask/Bit helpers */
@@ -118,9 +115,6 @@ struct smbchg_chip {
 	u8				revision[4];
 
 	/* configuration parameters */
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_YSL)
-	int				cool_xiaomi;
-#endif
 	int				iterm_ma;
 	int				usb_max_current_ma;
 	int				typec_current_ma;
@@ -205,9 +199,6 @@ struct smbchg_chip {
 	bool				batt_cold;
 	bool				batt_warm;
 	bool				batt_cool;
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_YSL)
-	bool				batt_cool_xiaomi;
-#endif
 	unsigned int			thermal_levels;
 	unsigned int			therm_lvl_sel;
 	unsigned int			*thermal_mitigation;
@@ -1074,25 +1065,6 @@ static int get_prop_batt_resistance_id(struct smbchg_chip *chip)
 }
 
 #define DEFAULT_BATT_FULL_CHG_CAPACITY	0
-/*
- * Listing CHARGE_FULL_DESIGN without a getter made reads of
- * battery/charge_full_design fail, so health HAL reported a design
- * capacity of 0. Forward the FG value like CHARGE_FULL.
- */
-static int get_prop_batt_full_charge_design(struct smbchg_chip *chip)
-{
-	int design, rc;
-
-	rc = get_property_from_fg(chip, POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
-			&design);
-	if (rc) {
-		pr_smb(PR_STATUS, "Couldn't get charge_full_design rc = %d\n",
-				rc);
-		design = DEFAULT_BATT_FULL_CHG_CAPACITY;
-	}
-	return design;
-}
-
 static int get_prop_batt_full_charge(struct smbchg_chip *chip)
 {
 	int bfc, rc;
@@ -1142,10 +1114,6 @@ static int get_prop_batt_health(struct smbchg_chip *chip)
 		return POWER_SUPPLY_HEALTH_WARM;
 	else if (chip->batt_cool)
 		return POWER_SUPPLY_HEALTH_COOL;
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_YSL)
-	else if (chip->batt_cool_xiaomi)
-		return POWER_SUPPLY_HEALTH_COOL_XIAOMI;
-#endif
 	else
 		return POWER_SUPPLY_HEALTH_GOOD;
 }
@@ -2646,8 +2614,6 @@ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
 	int prev_therm_lvl;
 	int thermal_icl_ma;
 
-	unsigned int	hvdcp_thermal_mitigation[7] = {2500, 2500, 1500, 1000, 1000, 500, 0};
-
 	if (!chip->thermal_mitigation) {
 		dev_err(chip->dev, "Thermal mitigation not supported\n");
 		return -EINVAL;
@@ -2700,19 +2666,8 @@ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
         if (rc < 0)
             pr_err("Couldn't disable DC thermal ICL vote rc=%d\n",
                 rc);
-    } else {
-        int mach = xiaomi_msm8953_mach_get();
-        int is_tiffany_or_vince = (mach == XIAOMI_MSM8953_MACH_TIFFANY || 
-                                   mach == XIAOMI_MSM8953_MACH_VINCE);
-
-        if (is_tiffany_or_vince && 
-            (chip->usb_supply_type == POWER_SUPPLY_TYPE_USB_HVDCP || 
-             chip->usb_supply_type == POWER_SUPPLY_TYPE_USB_HVDCP_3)) {
-            
-            thermal_icl_ma = (int)hvdcp_thermal_mitigation[chip->therm_lvl_sel];
-        } else {
-            thermal_icl_ma = (int)chip->thermal_mitigation[chip->therm_lvl_sel];
-        }
+	} else {
+		thermal_icl_ma = (int)chip->thermal_mitigation[chip->therm_lvl_sel];
 
         rc = vote(chip->usb_icl_votable, THERMAL_ICL_VOTER, true,
                     thermal_icl_ma);
@@ -4475,23 +4430,11 @@ static int smbchg_restricted_charging(struct smbchg_chip *chip, bool enable)
 	return rc;
 }
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
-extern void ist30xx_set_ta_mode(bool mode);
-int set_usb_charge_mode_par = 0;
-#endif
-
 static void handle_usb_removal(struct smbchg_chip *chip)
 {
 	struct power_supply *parallel_psy = get_parallel_psy(chip);
 	union power_supply_propval pval = {0, };
 	int rc;
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO) {
-		if (set_usb_charge_mode_par == 1)
-			ist30xx_set_ta_mode(0);
-	}
-#endif
 
 	pr_smb(PR_STATUS, "triggered\n");
 	smbchg_aicl_deglitch_wa_check(chip);
@@ -4552,9 +4495,6 @@ static bool is_usbin_uv_high(struct smbchg_chip *chip)
 	return reg &= USBIN_UV_BIT;
 }
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
-static int rerun_apsd(struct smbchg_chip *chip);
-#endif
 #define HVDCP_NOTIFY_MS		2500
 static void handle_usb_insertion(struct smbchg_chip *chip)
 {
@@ -4562,25 +4502,9 @@ static void handle_usb_insertion(struct smbchg_chip *chip)
 	int rc;
 	char *usb_type_name = "null";
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO) {
-		if (set_usb_charge_mode_par == 1)
-			ist30xx_set_ta_mode(1);
-	}
-#endif
-
 	pr_smb(PR_STATUS, "triggered\n");
 	/* usb inserted */
 	read_usb_type(chip, &usb_type_name, &usb_supply_type);
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO) {
-		if (usb_supply_type == POWER_SUPPLY_TYPE_USB_CDP || usb_supply_type == POWER_SUPPLY_TYPE_USB) {
-			rc = rerun_apsd(chip);
-			read_usb_type(chip, &usb_type_name, &usb_supply_type);
-		}
-	}
-#endif
 
 	pr_smb(PR_STATUS,
 		"inserted type = %d (%s)", usb_supply_type, usb_type_name);
@@ -5719,7 +5643,6 @@ static enum power_supply_property smbchg_battery_properties[] = {
 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
 	POWER_SUPPLY_PROP_RESISTANCE_ID,
 	POWER_SUPPLY_PROP_CHARGE_FULL,
-	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
 	POWER_SUPPLY_PROP_SAFETY_TIMER_ENABLE,
 	POWER_SUPPLY_PROP_INPUT_CURRENT_MAX,
 	POWER_SUPPLY_PROP_INPUT_CURRENT_SETTLED,
@@ -5928,9 +5851,6 @@ static int smbchg_battery_get_property(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
 		val->intval = get_prop_batt_full_charge(chip);
 		break;
-	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		val->intval = get_prop_batt_full_charge_design(chip);
-		break;
 	case POWER_SUPPLY_PROP_TEMP:
 		val->intval = get_prop_batt_temp(chip);
 		break;
@@ -6065,35 +5985,10 @@ static int smbchg_dc_is_writeable(struct power_supply *psy,
 #define BAT_LOW_BIT		BIT(5)
 #define BAT_MISSING_BIT		BIT(6)
 #define BAT_TERM_MISSING_BIT	BIT(7)
-static bool smbchg_has_thermal_float_voltage_comp(void)
-{
-	switch (xiaomi_msm8953_mach_get()) {
-	case XIAOMI_MSM8953_MACH_MIDO:
-	case XIAOMI_MSM8953_MACH_SAKURA:
-	case XIAOMI_MSM8953_MACH_VINCE:
-		return true;
-	default:
-		return false;
-	}
-}
-
 static irqreturn_t batt_hot_handler(int irq, void *_chip)
 {
 	struct smbchg_chip *chip = _chip;
 	u8 reg = 0;
-
-	if (smbchg_has_thermal_float_voltage_comp()) {
-		
-		int rc;
-		/* set the warm float voltage compensation, set the warm float voltage to 4.1V */
-		if (chip->float_voltage_comp != -EINVAL) {
-			rc = smbchg_float_voltage_comp_set(chip, chip->float_voltage_comp);
-			if (rc < 0) {
-				dev_err(chip->dev, "Couldn't set float voltage comp rc = %d\n", rc);
-			}
-			pr_smb(PR_STATUS, "set float voltage comp to %d\n", chip->float_voltage_comp);
-		}
-	}
 
 	smbchg_read(chip, &reg, chip->bat_if_base + RT_STS, 1);
 	chip->batt_hot = !!(reg & HOT_BAT_HARD_BIT);
@@ -6111,16 +6006,6 @@ static irqreturn_t batt_cold_handler(int irq, void *_chip)
 {
 	struct smbchg_chip *chip = _chip;
 	u8 reg = 0;
-
-	if (smbchg_has_thermal_float_voltage_comp()) {
-		
-		int rc;
-		/* set the cool float voltage compensation, set the cool float voltage to 4.4V */
-		rc = smbchg_float_voltage_comp_set(chip, 0);
-		if (rc < 0) {
-			dev_err(chip->dev, "Couldn't set float voltage comp rc = %d\n", rc);
-		}
-	}
 
 	smbchg_read(chip, &reg, chip->bat_if_base + RT_STS, 1);
 	chip->batt_cold = !!(reg & COLD_BAT_HARD_BIT);
@@ -7199,23 +7084,6 @@ static int smbchg_hw_init(struct smbchg_chip *chip)
 				rc);
 	}
 
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO) {
-		u8 reg = 0;
-
-		rc = smbchg_sec_masked_write(chip, chip->otg_base + OTG_CFG, 0x0c, 0x8);
-		if (rc < 0) {
-			dev_err(chip->dev, "Couldn't set SMBCHGL_OTG_CFG rc=%d\n",
-				rc);
-		}
-
-		rc = smbchg_read(chip, &reg, chip->otg_base + OTG_CFG, 1);
-		printk("%s:read OTG_CFG=%2x\n", __func__, reg);
-		if (rc < 0) {
-			dev_err(chip->dev, "Couldn't set SMBCHGL_OTG_CFG rc=%d\n",
-				rc);
-		}
-	}
-
 	if (chip->otg_pinctrl) {
 		/* configure OTG enable to pin control active low */
 		rc = smbchg_sec_masked_write(chip, chip->otg_base + OTG_CFG,
@@ -7952,7 +7820,6 @@ static void rerun_hvdcp_det_if_necessary(struct smbchg_chip *chip)
 static int smbchg_probe(struct platform_device *pdev)
 {
 	int rc;
-	enum xiaomi_msm8953_mach_types mach = xiaomi_msm8953_mach_get();
 	struct smbchg_chip *chip;
 	struct power_supply *typec_psy = NULL;
 	const char *typec_psy_name;
@@ -7960,12 +7827,7 @@ static int smbchg_probe(struct platform_device *pdev)
 	struct power_supply_config batt_psy_cfg = {};
 	struct power_supply_config dc_psy_cfg = {};
 
-	if (mach == XIAOMI_MSM8953_MACH_VINCE ||
-	    mach == XIAOMI_MSM8953_MACH_TIFFANY) {
-		smbchg_default_hvdcp_icl_ma = 2500;
-	} else {
-		smbchg_default_hvdcp_icl_ma = 1800;
-	}
+	smbchg_default_hvdcp_icl_ma = 1800;
 
 	if (of_property_read_bool(pdev->dev.of_node, "qcom,external-typec")) {
 		/* read the type power supply name */
@@ -8102,13 +7964,6 @@ static int smbchg_probe(struct platform_device *pdev)
 	chip->typec_psy = typec_psy;
 	chip->fake_battery_soc = -EINVAL;
 	chip->usb_online = -EINVAL;
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_YSL)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_YSL) {
-		chip->batt_cool_xiaomi = false;
-		chip->batt_warm = false;
-		chip->batt_cool = false;
-	}
-#endif
 	dev_set_drvdata(&pdev->dev, chip);
 
 	spin_lock_init(&chip->sec_access_lock);
@@ -8131,18 +7986,6 @@ static int smbchg_probe(struct platform_device *pdev)
 		pr_err("Unable to check schg version rc=%d\n", rc);
 		goto votables_cleanup;
 	}
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO) || IS_ENABLED(CONFIG_MACH_XIAOMI_YSL) || IS_ENABLED(CONFIG_MACH_XIAOMI_SAKURA)
-	/*
-	 * mido, ysl, and sakura/daisy ship with HVDCP disabled (the 4.9 kernel does the same).
-	 * With it enabled, the PMIC forces QC chargers to 9V and the input drops
-	 * out and comes back every few seconds. Charge them as 5V DCPs.
-	 */
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO ||
-	    xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_YSL ||
-	    xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_SAKURA)
-		chip->hvdcp_not_supported = true;
-#endif
 
 	rc = smb_parse_dt(chip);
 	if (rc < 0) {

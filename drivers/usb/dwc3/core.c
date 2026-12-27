@@ -1308,7 +1308,6 @@ static void dwc3_get_properties(struct dwc3 *dwc)
 
 	dwc->maximum_speed = usb_get_maximum_speed(dev);
 	dwc->max_hw_supp_speed = dwc->maximum_speed;
-	dwc->is_msm_legacy = of_machine_is_compatible("xiaomi,ysl");
 	dwc->dr_mode = usb_get_dr_mode(dev);
 	if (dwc->is_msm_legacy && dwc->dr_mode == USB_DR_MODE_UNKNOWN) {
 		dwc->dr_mode = USB_DR_MODE_OTG;
