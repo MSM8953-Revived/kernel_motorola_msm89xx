@@ -18,10 +18,6 @@
 #include "msm_flash.h"
 #include "msm_camera_dt_util.h"
 #include "msm_cci.h"
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-#include <xiaomi-msm8953/mach.h>
-#endif
-
 #undef CDBG
 #define CDBG(fmt, args...) pr_debug(fmt, ##args)
 
@@ -29,15 +25,6 @@ DEFINE_MSM_MUTEX(msm_flash_mutex);
 
 static struct v4l2_file_operations msm_flash_v4l2_subdev_fops;
 static struct led_trigger *torch_trigger;
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-static struct led_trigger *msm_ysl_torch_triggers[MAX_LED_TRIGGERS];
-#endif
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_VINCE)
-static struct msm_flash_ctrl_t *flashlight_ctrl;
-static unsigned char flashlight_brightness_value;
-#endif
 
 static const struct of_device_id msm_flash_i2c_dt_match[] = {
 	{.compatible = "qcom,camera-flash"},
@@ -87,7 +74,15 @@ static struct msm_camera_i2c_fn_t msm_sensor_cci_func_tbl = {
 };
 
 void legacy_msm_torch_brightness_set(struct led_classdev *led_cdev,
-				enum led_brightness value);
+				enum led_brightness value)
+{
+	if (!torch_trigger) {
+		pr_err("No torch trigger found, can't set brightness\n");
+		return;
+	}
+
+	led_trigger_event(torch_trigger, value);
+};
 
 static struct led_classdev msm_torch_led[MAX_LED_TRIGGERS] = {
 	{
@@ -107,164 +102,42 @@ static struct led_classdev msm_torch_led[MAX_LED_TRIGGERS] = {
 	},
 };
 
-void legacy_msm_torch_brightness_set(struct led_classdev *led_cdev,
-				enum led_brightness value)
-{
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-	int i;
-
-	for (i = 0; i < MAX_LED_TRIGGERS; i++) {
-		if (led_cdev == &msm_torch_led[i] &&
-		    msm_ysl_torch_triggers[i]) {
-			led_trigger_event(msm_ysl_torch_triggers[i], value);
-			return;
-		}
-	}
-#endif
-	if (!torch_trigger) {
-		pr_err("No torch trigger found, can't set brightness\n");
-		return;
-	}
-
-	led_trigger_event(torch_trigger, value);
-}
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_VINCE)
-static void msm_flashlight_brightness_vince_set(struct led_classdev *led_cdev,
-		enum led_brightness value)
-{
-	uint32_t torch_curr[2];
-	int32_t i = 0;
-	struct msm_flash_ctrl_t *flash_ctrl = flashlight_ctrl;
-
-	torch_curr[0] = 200;
-	torch_curr[1] = 88;
-
-	flashlight_brightness_value = value;
-
-	if (value == 0) {
-		/* Turn off flash triggers */
-		for (i = 0; i < flash_ctrl->torch_num_sources; i++)
-			if (flash_ctrl->torch_trigger[i])
-				led_trigger_event(flash_ctrl->torch_trigger[i], 0);
-
-		if (flash_ctrl->switch_trigger)
-			led_trigger_event(flash_ctrl->switch_trigger, 0);
-
-	} else {
-		/* Turn on flash triggers */
-		for (i = 0; i < flash_ctrl->torch_num_sources; i++)
-			led_trigger_event(flash_ctrl->torch_trigger[i],
-					torch_curr[i]);
-
-		if (flash_ctrl->switch_trigger)
-			led_trigger_event(flash_ctrl->switch_trigger, 1);
-	}
-}
-
-static enum led_brightness msm_flashlight_brightness_vince_get(struct led_classdev *led_cdev)
-{
-	return flashlight_brightness_value;
-}
-
-static struct led_classdev msm_pmic_flashlight_led = {
-       .name           = "flashlight",
-       .brightness_set = msm_flashlight_brightness_vince_set,
-       .brightness_get = msm_flashlight_brightness_vince_get,
-       .brightness     = LED_OFF,
-};
-
-int32_t msm_flashlight_create_classdev(struct platform_device *pdev,
-		void *data)
-{
-	int32_t i, rc = 0;
-	struct msm_flash_ctrl_t *fctrl = (struct msm_flash_ctrl_t *)data;
-
-	if (!fctrl) {
-		pr_err("Invalid fctrl\n");
-		return -EINVAL;
-	}
-
-	flashlight_ctrl = fctrl;
-
-	rc = led_classdev_register(&pdev->dev, &msm_pmic_flashlight_led);
-	if (rc) {
-		pr_err("Failed to register %d led dev. rc = %d\n", i, rc);
-		return rc;
-	}
-	return 0;
-}
-#endif
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-static int msm_torch_led_num;
-#endif
-
 static int32_t msm_torch_create_classdev(struct platform_device *pdev,
 				void *data)
 {
-	int ysl_led_base = 0;
-	bool is_ysl = false;
-	int32_t rc = 0;
-	int32_t i;
-	struct msm_flash_ctrl_t *fctrl = data;
+	 int32_t rc = 0;
+    int32_t i = 0;
+    struct msm_flash_ctrl_t *fctrl =
+        (struct msm_flash_ctrl_t *)data;
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-	ysl_led_base = msm_torch_led_num;
-	is_ysl = xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_YSL;
-#endif
+    if (!fctrl) {
+        pr_err("Invalid fctrl\n");
+        return -EINVAL;
+    }
 
-	if (!fctrl) {
-		pr_err("Invalid fctrl\n");
-		return -EINVAL;
-	}
+    for (i = 0; i < fctrl->torch_num_sources; i++) {
+        if (fctrl->torch_trigger[i]) {
+            torch_trigger = fctrl->torch_trigger[i];
+            CDBG("%s:%d legacy_msm_torch_brightness_set for torch %d",
+                __func__, __LINE__, i);
 
-	for (i = 0; i < fctrl->torch_num_sources; i++) {
-		int led_index = i;
+            legacy_msm_torch_brightness_set(&msm_torch_led[i], LED_OFF);
 
-		if (!fctrl->torch_trigger[i]) {
-			pr_err("Invalid fctrl->torch_trigger[%d]\n", i);
-			return -EINVAL;
-		}
+            rc = led_classdev_register(&pdev->dev, &msm_torch_led[i]);
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-		if (is_ysl)
-			led_index = ysl_led_base + i;
-#endif
-		if (led_index >= MAX_LED_TRIGGERS) {
-			pr_err("Torch LED index %d exceeds supported count\n",
-				led_index);
-			return -EINVAL;
-		}
+            if (rc) {
+                pr_err("Failed to register %d led dev. rc = %d\n",
+                        i, rc);
+                return rc;
+            }
 
-		if (!is_ysl)
-			torch_trigger = fctrl->torch_trigger[i];
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-		else
-			msm_ysl_torch_triggers[led_index] =
-				fctrl->torch_trigger[i];
-#endif
+        } else {
+            pr_err("Invalid fctrl->torch_trigger[%d]\n", i);
+            return -EINVAL;
+        }
+    }
 
-		CDBG("%s:%d registering torch %d\n",
-			__func__, __LINE__, led_index);
-		legacy_msm_torch_brightness_set(&msm_torch_led[led_index],
-			LED_OFF);
-
-		rc = led_classdev_register(&pdev->dev,
-			&msm_torch_led[led_index]);
-		if (rc) {
-			pr_err("Failed to register %d led dev. rc = %d\n",
-				led_index, rc);
-			return rc;
-		}
-	}
-
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-	if (is_ysl)
-		msm_torch_led_num += fctrl->torch_num_sources;
-#endif
-
-	return 0;
+    return 0;
 };
 
 static int32_t msm_flash_get_subdev_id(
@@ -648,12 +521,6 @@ static int32_t msm_flash_init(
 			return rc;
 		}
 	}
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_YSL) {
-		flash_ctrl->func_tbl->camera_flash_off(flash_ctrl, NULL);
-	}
-#endif
-
 	flash_ctrl->flash_state = MSM_CAMERA_FLASH_INIT;
 
 	CDBG("Exit");
@@ -813,8 +680,6 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
 	int32_t rc = 0;
 	struct msm_flash_cfg_data_t *flash_data =
         (struct msm_flash_cfg_data_t *) argp;
-    int is_vince = (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_VINCE);
-
     mutex_lock(flash_ctrl->flash_mutex);
 
     CDBG("Enter %s type %d\n", __func__, flash_data->cfg_type);
@@ -822,8 +687,6 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
     switch (flash_data->cfg_type) {
     case CFG_FLASH_INIT:
         rc = msm_flash_init_prepare(flash_ctrl, flash_data);
-        if (is_vince)
-            flashlight_brightness_value = 0;
         break;
     case CFG_FLASH_RELEASE:
         if (flash_ctrl->flash_state != MSM_CAMERA_FLASH_RELEASE) {
@@ -839,8 +702,6 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
             (flash_ctrl->flash_state != MSM_CAMERA_FLASH_OFF)) {
             rc = flash_ctrl->func_tbl->camera_flash_off(
                 flash_ctrl, flash_data);
-            if (is_vince)
-                flashlight_brightness_value = 0;
             if (!rc)
                 flash_ctrl->flash_state = MSM_CAMERA_FLASH_OFF;
         } else {
@@ -853,8 +714,6 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
             (flash_ctrl->flash_state == MSM_CAMERA_FLASH_INIT)) {
             rc = flash_ctrl->func_tbl->camera_flash_low(
                 flash_ctrl, flash_data);
-            if (is_vince)
-                flashlight_brightness_value = 100;
             if (!rc)
                 flash_ctrl->flash_state = MSM_CAMERA_FLASH_LOW;
         } else {
@@ -867,8 +726,6 @@ static int32_t msm_flash_config(struct msm_flash_ctrl_t *flash_ctrl,
             (flash_ctrl->flash_state == MSM_CAMERA_FLASH_INIT)) {
             rc = flash_ctrl->func_tbl->camera_flash_high(
                 flash_ctrl, flash_data);
-            if (is_vince)
-                flashlight_brightness_value = 100;
             if (!rc)
                 flash_ctrl->flash_state = MSM_CAMERA_FLASH_HIGH;
         } else {
@@ -1413,11 +1270,6 @@ static int32_t msm_flash_platform_probe(struct platform_device *pdev)
 
 	if (flash_ctrl->flash_driver_type == FLASH_DRIVER_PMIC)
 		rc = msm_torch_create_classdev(pdev, flash_ctrl);
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_VINCE)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_VINCE) {
-        msm_flashlight_create_classdev(pdev, flash_ctrl);
-    }
-#endif
 
 	CDBG("probe success\n");
 	return rc;
@@ -1455,13 +1307,6 @@ static int __init msm_flash_init_module(void)
 	if (!camera_legacy_enable)
 		return -ENODEV;
 	CDBG("Enter\n");
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_VINCE)
-	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_VINCE) {
-        flashlight_ctrl = NULL;
-        flashlight_brightness_value = 0;
-    }
-#endif
-
 	rc = platform_driver_register(&msm_flash_platform_driver);
 	if (!rc)
 		return rc;
