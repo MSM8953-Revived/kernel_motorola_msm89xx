@@ -1,0 +1,11 @@
+#include "../common/display.dtsi"
+#include "dsi-panel/dsi-panel-mot-tianma-550-1080p-vid.dtsi"
+#include "dsi-panel/dsi-panel-mot-djn-550-1080p-vid.dtsi"
+
+&wled {
+	qcom,wled-stepper-en;
+};
+
+&mdss_dsi0 {
+	qcom,dsi-pref-prim-pan = <&mot_tianma_550_1080p_vid_v0>;
+};

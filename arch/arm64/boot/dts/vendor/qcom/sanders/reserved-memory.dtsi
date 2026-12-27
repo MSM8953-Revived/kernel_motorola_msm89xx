@@ -1,0 +1,5 @@
+#include "../common/reserved-memory.dtsi"
+
+&ramoops_mem {
+	reg = <0x0 0xef000000 0x0 0x80000>;
+};
