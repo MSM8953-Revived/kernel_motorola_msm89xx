@@ -1,0 +1,58 @@
+name: Vanadium kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        type: choice
+        options:
+          - sanders
+          - deen
+      extra_config:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ inputs.device }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up sKernelSU
+        shell: bash
+        run: curl -LSs "https://raw.githubusercontent.com/doubledashdot/sKernelSU/master/kernel/setup.sh" | bash -s master
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zip cpio \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
+      - name: Cache clang-r596125
+        uses: actions/cache@v4
+        with:
+          path: tc
+          key: clang-r596125-16.0
+
+      - name: Build
+        env:
+          EXTRA_CONFIG: ${{ inputs.extra_config }}
+        run: ./build.sh ${{ inputs.device }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.device }}-5.4-ksu
+          path: |
+            out/*-${{ inputs.device }}-*.zip
+            out/dt.img
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/dts/vendor/qcom/*.dtb
+            out/.config
+          if-no-files-found: error
