@@ -584,6 +584,25 @@ static int msm_quin_mi2s_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 	return 0;
 }
 
+#ifdef CONFIG_SND_SOC_TFA9874
+static int msm_quat_mi2s_rx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+				struct snd_pcm_hw_params *params)
+{
+	struct snd_interval *rate = hw_param_interval(params,
+					SNDRV_PCM_HW_PARAM_RATE);
+
+	struct snd_interval *channels = hw_param_interval(params,
+					SNDRV_PCM_HW_PARAM_CHANNELS);
+
+	pr_debug("%s: Num of channels = %d Sample rate = %d\n", __func__,
+			msm_pri_mi2s_rx_ch, mi2s_rx_sample_rate);
+	rate->min = rate->max = SAMPLING_RATE_48KHZ;
+	channels->min = channels->max = 2;
+
+	return 0;
+}
+#endif
+
 static int msm_mi2s_rx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 				struct snd_pcm_hw_params *params)
 {
@@ -618,6 +637,7 @@ static int msm_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 	return 0;
 }
 
+#ifndef CONFIG_SND_SOC_TFA9874
 static int msm_senary_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 				struct snd_pcm_hw_params *params)
 {
@@ -631,6 +651,7 @@ static int msm_senary_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 
 	return 0;
 }
+#endif
 
 static int msm_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 				struct snd_pcm_hw_params *params)
@@ -690,6 +711,22 @@ static int msm_proxy_tx_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 	rate->min = rate->max = 48000;
 	return 0;
 }
+
+#ifdef CONFIG_SND_SOC_TFA9874
+static int msm_quat_mi2s_snd_hw_params(struct snd_pcm_substream *substream,
+			     struct snd_pcm_hw_params *params)
+{
+	pr_debug("%s(): substream = %s  stream = %d\n", __func__,
+		 substream->name, substream->stream);
+	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+		param_set_mask(params, SNDRV_PCM_HW_PARAM_FORMAT,
+			       SNDRV_PCM_FORMAT_S16_LE);
+	else
+		param_set_mask(params, SNDRV_PCM_HW_PARAM_FORMAT,
+			       SNDRV_PCM_FORMAT_S16_LE);
+	return 0;
+}
+#endif
 
 static int msm_mi2s_snd_hw_params(struct snd_pcm_substream *substream,
 			     struct snd_pcm_hw_params *params)
@@ -1901,11 +1938,19 @@ done:
 	return 0;
 }
 
+#ifdef CONFIG_SND_SOC_TFA9874
+static struct snd_soc_ops msm8952_quat_mi2s_be_ops = {
+	.startup = msm_quat_mi2s_snd_startup,
+	.hw_params = msm_quat_mi2s_snd_hw_params,
+	.shutdown = msm_quat_mi2s_snd_shutdown,
+};
+#else
 static struct snd_soc_ops msm8952_quat_mi2s_be_ops = {
 	.startup = msm_quat_mi2s_snd_startup,
 	.hw_params = msm_mi2s_snd_hw_params,
 	.shutdown = msm_quat_mi2s_snd_shutdown,
 };
+#endif
 
 static struct snd_soc_ops msm8952_quin_mi2s_be_ops = {
 	.startup = msm_quin_mi2s_snd_startup,
@@ -2072,8 +2117,14 @@ SND_SOC_DAILINK_DEF(msm8952_dai_24_platforms, COMP_PLATFORM("msm-compress-dsp"))
 SND_SOC_DAILINK_DEF(msm8952_dai_25_cpus, COMP_CPU("QUAT_MI2S_RX_HOSTLESS"));
 SND_SOC_DAILINK_DEF(msm8952_dai_25_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
 SND_SOC_DAILINK_DEF(msm8952_dai_25_platforms, COMP_PLATFORM("msm-pcm-hostless"));
+#ifdef CONFIG_SND_SOC_TFA9874
+SND_SOC_DAILINK_DEF(msm8952_dai_26_cpus, COMP_CPU("QUAT_MI2S_TX_HOSTLESS"));
+SND_SOC_DAILINK_DEF(msm8952_dai_26_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
+SND_SOC_DAILINK_DEF(msm8952_dai_26_platforms, COMP_PLATFORM("msm-pcm-hostless"));
+#else
 SND_SOC_DAILINK_DEF(msm8952_dai_26_cpus, COMP_CPU("msm-dai-q6-mi2s.6"));
 SND_SOC_DAILINK_DEF(msm8952_dai_26_platforms, COMP_PLATFORM("msm-pcm-hostless"));
+#endif
 SND_SOC_DAILINK_DEF(msm8952_dai_27_cpus, COMP_CPU("MultiMedia10"));
 SND_SOC_DAILINK_DEF(msm8952_dai_27_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
 SND_SOC_DAILINK_DEF(msm8952_dai_27_platforms, COMP_PLATFORM("msm-pcm-dsp.1"));
@@ -2125,9 +2176,15 @@ SND_SOC_DAILINK_DEF(msm8952_dai_42_platforms, COMP_PLATFORM("msm-pcm-hostless"))
 SND_SOC_DAILINK_DEF(msm8952_dai_43_cpus, COMP_CPU("msm-dai-q6-mi2s.1"));
 SND_SOC_DAILINK_DEF(msm8952_dai_43_codecs, COMP_CODEC("msm-stub-codec.1", "msm-stub-rx"));
 SND_SOC_DAILINK_DEF(msm8952_dai_43_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#ifdef CONFIG_SND_SOC_TFA9874
+SND_SOC_DAILINK_DEF(msm8952_dai_44_cpus, COMP_CPU("msm-dai-q6-mi2s.3"));
+SND_SOC_DAILINK_DEF(msm8952_dai_44_codecs, COMP_CODEC("tfa98xx.2-0034", "tfa98xx-aif-2-34"));
+SND_SOC_DAILINK_DEF(msm8952_dai_44_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#else
 SND_SOC_DAILINK_DEF(msm8952_dai_44_cpus, COMP_CPU("msm-dai-q6-mi2s.3"));
 SND_SOC_DAILINK_DEF(msm8952_dai_44_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
 SND_SOC_DAILINK_DEF(msm8952_dai_44_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#endif
 SND_SOC_DAILINK_DEF(msm8952_dai_45_cpus, COMP_CPU("msm-dai-q6-auxpcm.1"));
 SND_SOC_DAILINK_DEF(msm8952_dai_45_codecs, COMP_CODEC("msm-stub-codec.1", "msm-stub-rx"));
 SND_SOC_DAILINK_DEF(msm8952_dai_45_platforms, COMP_PLATFORM("msm-pcm-routing"));
@@ -2665,6 +2722,26 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		/* this dainlink has playback support */
 		.ignore_pmdown_time = 1,
 	},
+#ifdef CONFIG_SND_SOC_TFA9874
+	{/* hw:x,26 */
+		.name = "QUAT_MI2S_TX Hostless",
+		.stream_name = "Quaternary MI2S_TX Hostless Capture",
+		.cpus = msm8952_dai_26_cpus,
+		.num_cpus = ARRAY_SIZE(msm8952_dai_26_cpus),
+		.codecs = msm8952_dai_26_codecs,
+		.num_codecs = ARRAY_SIZE(msm8952_dai_26_codecs),
+		.platforms = msm8952_dai_26_platforms,
+		.num_platforms = ARRAY_SIZE(msm8952_dai_26_platforms),
+		.dynamic = 1,
+		.dpcm_capture = 1,
+		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
+			SND_SOC_DPCM_TRIGGER_POST},
+		.no_host_mode = SND_SOC_DAI_LINK_NO_HOST,
+		.ignore_suspend = 1,
+		/* this dainlink has playback support */
+		.ignore_pmdown_time = 1,
+	},
+#else
 	{/* hw:x,26 */
 		.name = LPASS_BE_SENARY_MI2S_TX,
 		.stream_name = "Senary_mi2s Capture",
@@ -2682,6 +2759,7 @@ static struct snd_soc_dai_link msm8952_dai[] = {
 		.dpcm_capture = 1,
 		.ignore_pmdown_time = 1,
 	},
+#endif
 	{/* hw:x,27 */
 		.name = "MSM8X16 MultiMedia10",
 		.stream_name = "MultiMedia10",
@@ -3371,9 +3449,15 @@ SND_SOC_DAILINK_DEF(msm_int_be_dai_0_cpus, COMP_CPU("msm-dai-q6-mi2s.0"));
 SND_SOC_DAILINK_DEF(msm_int_be_dai_0_platforms, COMP_PLATFORM("msm-pcm-routing"));
 SND_SOC_DAILINK_DEF(msm_int_be_dai_1_cpus, COMP_CPU("msm-dai-q6-mi2s.2"));
 SND_SOC_DAILINK_DEF(msm_int_be_dai_1_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#ifdef CONFIG_SND_SOC_TFA9874
+SND_SOC_DAILINK_DEF(msm_int_be_dai_2_cpus, COMP_CPU("msm-dai-q6-mi2s.3"));
+SND_SOC_DAILINK_DEF(msm_int_be_dai_2_codecs, COMP_CODEC("tfa98xx.2-0034", "tfa98xx-aif-2-34"));
+SND_SOC_DAILINK_DEF(msm_int_be_dai_2_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#else
 SND_SOC_DAILINK_DEF(msm_int_be_dai_2_cpus, COMP_CPU("msm-dai-q6-mi2s.3"));
 SND_SOC_DAILINK_DEF(msm_int_be_dai_2_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
 SND_SOC_DAILINK_DEF(msm_int_be_dai_2_platforms, COMP_PLATFORM("msm-pcm-routing"));
+#endif
 
 static struct snd_soc_dai_link msm_int_be_dai[] = {
 	/* Backend I2S DAI Links */
@@ -3414,6 +3498,25 @@ static struct snd_soc_dai_link msm_int_be_dai[] = {
 		.ops = &msm8952_mi2s_be_ops,
 		.ignore_suspend = 1,
 	},
+#ifdef CONFIG_SND_SOC_TFA9874
+	{
+		.name = LPASS_BE_QUAT_MI2S_RX,
+		.stream_name = "Quaternary MI2S Playback",
+		.cpus = msm_int_be_dai_2_cpus,
+		.num_cpus = ARRAY_SIZE(msm_int_be_dai_2_cpus),
+		.codecs = msm_int_be_dai_2_codecs,
+		.num_codecs = ARRAY_SIZE(msm_int_be_dai_2_codecs),
+		.platforms = msm_int_be_dai_2_platforms,
+		.num_platforms = ARRAY_SIZE(msm_int_be_dai_2_platforms),
+		.no_pcm = 1,
+		.dpcm_playback = 1,
+		.id = MSM_BACKEND_DAI_QUATERNARY_MI2S_RX,
+		.be_hw_params_fixup = msm_quat_mi2s_rx_be_hw_params_fixup,
+		.ops = &msm8952_quat_mi2s_be_ops,
+		.ignore_pmdown_time = 1, /* dai link has playback support */
+		.ignore_suspend = 1,
+	},
+#else
 	{
 		.name = LPASS_BE_QUAT_MI2S_RX,
 		.stream_name = "Quaternary MI2S Playback",
@@ -3431,6 +3534,7 @@ static struct snd_soc_dai_link msm_int_be_dai[] = {
 		.ignore_pmdown_time = 1, /* dai link has playback support */
 		.ignore_suspend = 1,
 	},
+#endif
 };
 
 /* msm_int_dig_be_dai: 5.4 dai_link component arrays */
