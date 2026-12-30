@@ -1,4 +1,4 @@
-ifeq ($(CONFIG_MACH_XIAOMI_OXYGEN)$(CONFIG_MACH_MOTOROLA_SANDERS),)
+ifeq ($(CONFIG_MACH_XIAOMI_OXYGEN)$(CONFIG_MACH_MOTOROLA_SANDERS)$(CONFIG_MACH_MOTOROLA_DEEN),)
 
 dtb-$(CONFIG_ARCH_QCOM)	+= apq8016-sbc.dtb msm8916-mtp.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8996-mtp.dtb
@@ -691,6 +691,13 @@ dtb-y += msm8953-sanders-p1.dtb \
 	msm8953-sanders-p2.dtb \
 	msm8953-sanders-p3.dtb \
 	msm8953-sanders-p4.dtb
+endif
+
+ifeq ($(CONFIG_MACH_MOTOROLA_DEEN),y)
+DTC_FLAGS += -p 1024
+
+dtb-y += msm8953-deen-pvt1.dtb \
+	msm8953-deen-pvt2.dtb
 endif
 
 endif # CONFIG_MACH_XIAOMI_OXYGEN
