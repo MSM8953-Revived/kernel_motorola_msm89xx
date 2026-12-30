@@ -550,4 +550,6 @@ source "drivers/misc/utag/Kconfig"
 
 source "drivers/misc/moto-dtv/Kconfig"
 
+source "drivers/misc/fusb302/Kconfig"
+
 endmenu

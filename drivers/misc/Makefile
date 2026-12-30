@@ -68,3 +68,4 @@ obj-$(CONFIG_MOTO_UTAG) += utag/
 obj-$(CONFIG_MOTO_DTV_FC8300) += moto-dtv/
 obj-$(CONFIG_HISI_HIKEY_USB)	+= hisi_hikey_usb.o
 obj-$(CONFIG_GPIO13_RF) 	+= gpio13.o
+obj-$(CONFIG_FUSB302)		+= fusb302/
