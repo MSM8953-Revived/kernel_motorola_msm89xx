@@ -1,13 +1,8 @@
+#include "../common/thermal.dtsi"
+
 &soc {
 	qcom,msm-thermal {
 		qcom,config-info = "sanders";
-	};
-
-	sys_temp_support {
-		compatible = "mmi,sys-temp";
-		mmi,temperature-names = "front_temp",
-					"back_temp";
-		status = "ok";
 	};
 };
 
@@ -17,12 +12,6 @@
 		qcom,scale-fn-type = <0>;
 		qcom,iio-chan-type-override = "IIO_VOLTAGE";
 		/delete-property/ qcom,vadc-thermal-node;
-	};
-
-	case_therm {
-		label = "msm_therm";
-		qcom,scale-fn-type = <1>;
-		qcom,iio-chan-type-override = "IIO_TEMP";
 	};
 };
 

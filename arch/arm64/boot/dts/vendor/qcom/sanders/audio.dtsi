@@ -1,25 +1,11 @@
-/ {
-	qcom,enable-legacy-adsp-hacks;
-};
-
-/*These nodes are not used and cause pin conflicts*/
-/delete-node/ &wsa881x_i2c_45;
-/delete-node/ &wsa881x_i2c_f;
-/delete-node/ &wsa881x_analog_clk_gpio;
-/delete-node/ &wsa881x_analog_reset_gpio;
-
-&int_codec {
-	/delete-property/ qcom,cdc-us-eu-gpios;
-};
+#include "../common/audio.dtsi"
 
 &soc {
 	alsa_to_h2w {
 		compatible = "mmi,alsa-to-h2w";
 	};
 
-	/delete-node/ sound-9335;
 	/delete-node/ wsa881x_analog_vi_gpio;
-	/delete-node/ msm_cdc_pinctrl_us_euro_sw;
 
 	dummy_vreg: dummy_vreg {
 		compatible = "regulator-fixed";
@@ -36,10 +22,6 @@
 	};
 
 	sound {
-		status = "okay";
-		compatible = "qcom,msm8952-audio-codec";
-		qcom,model = "msm8953-snd-card";
-		qcom,msm-mbhc-hphl-swh = <1>;
 		qcom,msm-mbhc-gnd-swh = <0>;
 		qcom,msm-micbias1-ext-cap;
 		qcom,msm-hs-micbias-type = "internal";
@@ -54,14 +36,6 @@
 			"AMIC1", "MIC BIAS External",
 			"AMIC2", "MIC BIAS Internal2",
 			"AMIC3", "MIC BIAS External";
-		/delete-property/ qcom,cdc-us-euro-gpios;
-		/delete-property/ qcom,hdmi-dba-codec-rx;
-		/delete-property/ asoc-wsa-codec-names;
-		/delete-property/ asoc-wsa-codec-prefixes;
-
-		/delete-property/ msm-vdd-wsa-switch-supply;
-		/delete-property/ qcom,msm-vdd-wsa-switch-voltage;
-		/delete-property/ qcom,msm-vdd-wsa-switch-current;
 		qcom,msm-gpios =
 			"pri_i2s",
 			"quin_i2s",
@@ -134,11 +108,6 @@
 		pinctrl-15 = <&cdc_pdm_lines_act &cdc_pdm_comp_lines_act
 			&cdc_pdm_lines_2_act &pri_tlmm_lines_act
 			&pri_tlmm_ws_act &cs35l35_mclk_on>;
-
-		asoc-codec = <&stub_codec>, <&msm_digital_codec>,
-				<&pmic_analog_codec>;
-		asoc-codec-names = "msm-stub-codec.1", "msm-dig-codec",
-					"analog-codec";
 
 		/delete-property/ asoc-cpu;
 		asoc-cpu = <&dai_pri_auxpcm>,

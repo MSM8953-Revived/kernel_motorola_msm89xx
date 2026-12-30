@@ -20,14 +20,14 @@
 
 /* Custom */
 
-#include "android.dtsi"
+#include "../common/android.dtsi"
 #include "battery.dtsi"
 #include "bus.dtsi"
 #include "camera.dtsi"
-#include "carrier-channel-ids.dtsi"
+#include "../common/carrier-channel-ids.dtsi"
 #include "display.dtsi"
 #include "fingerprint.dtsi"
-#include "include/moto-mem-reserve.h"
+#include "../common/include/moto-mem-reserve.h"
 #include "misc.dtsi"
 #include "nfc.dtsi"
 #include "pinctrl.dtsi"

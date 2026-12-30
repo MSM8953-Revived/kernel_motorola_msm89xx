@@ -10,6 +10,8 @@
  * GNU General Public License for more details.
  */
 
+#include "../common/pinctrl.dtsi"
+
 &tlmm{
 	i2c_3 {
 		i2c_3_active: i2c_3_active {
@@ -290,21 +292,6 @@
 				pins = "gpio2";
 				drive-strength = <2>;
 				bias-disable;
-			};
-		};
-	};
-
-	/delete-node/ tlmm_gpio_key;
-	tlmm_gpio_key {
-		gpio_key: gpio_key {
-			mux {
-				pins = "gpio85";
-				function = "gpio";
-			};
-			config {
-				pins = "gpio85";
-				drive-strength = <2>;
-				bias-pull-up;
 			};
 		};
 	};

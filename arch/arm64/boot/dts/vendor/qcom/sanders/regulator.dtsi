@@ -1,3 +1,5 @@
+#include "../common/regulator.dtsi"
+
 &soc {
 	/delete-node/ adv_vreg;
 
@@ -8,14 +10,6 @@
 		enable-active-high;
 		regulator-boot-on;
 	};
-};
-
-&pm8953_l6 {
-	regulator-always-on;
-};
-
-&pm8953_l10 {
-        regulator-always-on;
 };
 
 &pm8953_l23 {

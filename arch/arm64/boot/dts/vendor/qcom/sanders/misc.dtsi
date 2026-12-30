@@ -1,20 +1,9 @@
+#include "../common/misc.dtsi"
+
 / {
 	aliases {
 		spi1 = &spi_1;
 	};
-
-	utags {
-		compatible = "mmi,utags";
-		mmi,main-utags = "/dev/block/bootdevice/by-name/utags";
-		mmi,backup-utags = "/dev/block/bootdevice/by-name/utagsBackup";
-	};
-
-	hw {
-		compatible = "mmi,utags";
-		mmi,dir-name = "hw";
-		mmi,main-utags = "/dev/block/bootdevice/by-name/hw";
-	};
-
 };
 
 &soc {
@@ -71,31 +60,6 @@
 		};
 	};
 
-	/delete-node/ eldo2;
 	/delete-node/ uart@78b0000;
-	/delete-node/ adv_vreg;
 	/delete-node/ adv7533@39;
-
-	gpio_keys {
-		compatible = "gpio-keys";
-		label = "gpio-keys";
-		pinctrl-names = "default";
-		pinctrl-0 = <&gpio_key>;
-
-		vol_up {
-			label = "volume_up";
-			gpios = <&tlmm 85 0x1>;
-			linux,input-type = <1>;
-			linux,code = <115>;
-			gpio-key,wakeup;
-			debounce-interval = <15>;
-			linux,can-disable;
-		};
-	};
-};
-
-&blsp1_uart0 {
-	status = "ok";
-	pinctrl-names = "default";
-	pinctrl-0 = <&uart_console_active>;
 };
