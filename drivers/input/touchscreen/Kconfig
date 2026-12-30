@@ -1345,20 +1345,7 @@ source "drivers/input/touchscreen/nt36xxx/Kconfig"
 
 source "drivers/input/touchscreen/synaptics_dsx_force/Kconfig"
 source "drivers/input/touchscreen/ft5x46/Kconfig"
-	  To compile this driver as a module, choose M here: the
-	  module will be called ft5x06_ts.
-
-source "drivers/input/touchscreen/focaltech_touch/Kconfig"
-
-#source "drivers/input/touchscreen/nt36xxx/Kconfig"
+source "drivers/input/touchscreen/focaltech_mmi/Kconfig"
 source "drivers/input/touchscreen/nova_mmi/Kconfig"
-
-config TOUCHSCREEN_SWEEP2WAKE
-        bool "Sweep2Wake for touchscreens"
-        default n
-
-config TOUCHSCREEN_DOUBLETAP2WAKE
-	bool "DoubleTap2Wake for touchscreens"
-	default n
 
 endif
