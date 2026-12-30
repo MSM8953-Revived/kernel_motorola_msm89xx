@@ -36,7 +36,7 @@
 #include <linux/kobject.h>
 #include <linux/sysfs.h>
 #include <linux/proc_fs.h>
-#include <soc/qcom/bootinfo.h>
+#include <soc/qcom/mmi_boot_info.h>
 #if defined(CONFIG_TOUCHSCREEN_FOCALTECH_UPGRADE_MMI)
 #include "focaltech_flash.h"
 #endif
@@ -1566,14 +1566,15 @@ static int ps_get_state(struct ft_ts_data *data,
 	union power_supply_propval pval = {0};
 	int retval;
 
-	retval = psy->get_property(psy, POWER_SUPPLY_PROP_PRESENT, &pval);
+	retval = power_supply_get_property(psy, POWER_SUPPLY_PROP_PRESENT,
+					   &pval);
 
 	if (retval) {
-		dev_err(dev, "%s psy get property failed\n", psy->name);
+		dev_err(dev, "%s psy get property failed\n", psy->desc->name);
 		return retval;
 	}
 	*present = (pval.intval) ? true : false;
-	dev_dbg(dev, "%s is %s\n", psy->name,
+	dev_dbg(dev, "%s is %s\n", psy->desc->name,
 			(*present) ? "present" : "not present");
 	return 0;
 }
@@ -1647,9 +1648,9 @@ static int ps_notify_callback(struct notifier_block *self,
 	bool present;
 	int retval;
 
-	if ((event == PSY_EVENT_PROP_ADDED || event == PSY_EVENT_PROP_CHANGED)
-		&& psy && psy->get_property && psy->name &&
-		!strncmp(psy->name, "usb", sizeof("usb")) && data) {
+	if (event == PSY_EVENT_PROP_CHANGED
+		&& psy && psy->desc->get_property && psy->desc->name &&
+		!strncmp(psy->desc->name, "usb", sizeof("usb")) && data) {
 		dev = &data->client->dev;
 		dev_dbg(dev, "ps notification: event = %lu\n", event);
 		retval = ps_get_state(data, psy, &present);
@@ -3763,6 +3764,7 @@ static int ft_ts_probe(struct i2c_client *client,
 		psy = power_supply_get_by_name("usb");
 		if (psy) {
 			retval = ps_get_state(data, psy, &data->ps_is_present);
+			power_supply_put(psy);
 			if (retval) {
 				dev_err(&client->dev,
 					"psy get property failed rc=%d\n",
@@ -3844,9 +3846,9 @@ gpio_config_err:
 			devm_pinctrl_put(data->ts_pinctrl);
 			data->ts_pinctrl = NULL;
 		} else {
-			err = pinctrl_select_state(data->ts_pinctrl,
+			retval = pinctrl_select_state(data->ts_pinctrl,
 					data->pinctrl_state_release);
-			if (err)
+			if (retval)
 				pr_err("failed to select relase pinctrl state\n");
 		}
 	}
@@ -3863,6 +3865,7 @@ regulator_en_err:
 	else
 		ft_power_init(data, false);
 	input_unregister_device(input_dev);
+	return err;
 input_register_device_err:
 	input_free_device(input_dev);
 	return err;
@@ -3938,7 +3941,6 @@ static int ft_ts_remove(struct i2c_client *client)
 		ft_power_init(data, false);
 
 	input_unregister_device(data->input_dev);
-	input_free_device(data->input_dev);
 	kobject_put(data->ts_info_kobj);
 	return 0;
 }
