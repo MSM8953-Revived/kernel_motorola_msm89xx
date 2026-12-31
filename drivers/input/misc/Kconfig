@@ -937,13 +937,6 @@ config INPUT_EGISTEC_FPS
 	  Say Y here if you wish to include support for EGIS finger print sensor.
 	  If unsure, say N.
 
-config INPUT_EGISTEC_320
-	tristate "Egistec ET320 fingerprint sensor"
-	default n
-	help
-	 Say Y here if you wish to include support for EGIS finger print sensor.
-	 If unsure, say N.
-
 config INPUT_SX9310_TRIPLE
 	tristate "SX9310_SAR_sensor use triple channels"
 	depends on I2C
