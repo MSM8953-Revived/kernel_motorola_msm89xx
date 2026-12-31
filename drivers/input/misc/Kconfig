@@ -927,4 +927,10 @@ config EPL8802
 	help
 	  Say Y to support the EPL8802 sensor.
 
+config SENSORS_FPC_PLATFORM_1020
+	tristate "Motorola FPC1020 platform fingerprint sensor"
+	depends on SENSORS_FPC_1020=n && INPUT_EGISTEC_FPS=n
+	help
+	  Motorola's FPC1020 platform driver, used by ali.
+
 endif
