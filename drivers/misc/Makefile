@@ -82,3 +82,4 @@ obj-$(CONFIG_MOTO_UTAG) += utag/
 obj-$(CONFIG_MOTO_DTV_FC8300) += moto-dtv/
 obj-$(CONFIG_FUSB302)		+= fusb302/
 obj-$(CONFIG_SENSORS_STML0XX)	+= stml0xx/
+obj-$(CONFIG_CAPSENSE_CYPRESS)	+= cypress/
