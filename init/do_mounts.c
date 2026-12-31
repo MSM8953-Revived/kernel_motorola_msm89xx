@@ -321,6 +321,24 @@ static int __init root_dev_setup(char *line)
 
 __setup("root=", root_dev_setup);
 
+#define ANDROID_VERITY_TARGET "android-verity "
+
+static char __initdata verity_root_name[64];
+
+static int __init verity_root_setup(char *line)
+{
+	char *name = strstr(line, ANDROID_VERITY_TARGET);
+
+	if (!name)
+		return 0;
+
+	name += strlen(ANDROID_VERITY_TARGET);
+	strlcpy(verity_root_name, name,
+		min(sizeof(verity_root_name), strcspn(name, " ") + 1));
+	return 1;
+}
+__setup("dm=", verity_root_setup);
+
 static int __init rootwait_setup(char *str)
 {
 	if (*str)
@@ -607,6 +625,10 @@ void __init prepare_namespace(void)
 	wait_for_device_probe();
 
 	md_run_setup();
+
+	if (verity_root_name[0] && !strcmp(saved_root_name, "/dev/dm-0"))
+		strlcpy(saved_root_name, verity_root_name,
+			sizeof(saved_root_name));
 
 	if (saved_root_name[0]) {
 		root_device_name = saved_root_name;
