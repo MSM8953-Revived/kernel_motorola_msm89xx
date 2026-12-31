@@ -31,9 +31,9 @@
 #include <linux/types.h>
 
 
-#if !defined(BOOL) && !defined(FALSE) && !defined(TRUE)
+#undef FALSE
+#undef TRUE
 typedef enum _BOOL { FALSE = 0, TRUE } FSC_BOOL;	/* Undefined size */
-#endif // !BOOL && !FALSE && !TRUE
 
 #ifndef FSC_S8
 typedef __s8 FSC_S8;		// 8-bit signed
