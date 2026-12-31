@@ -57,6 +57,15 @@
                 /delete-property/ qcom,otg-fault-gpio;
                 mmi,dcp-max-current = <2000>;
                 vbus_dwc3-supply = <&usb_otg_switch>;
+		interrupts = <GIC_SPI 136 IRQ_TYPE_LEVEL_HIGH>,
+				<GIC_SPI 220 IRQ_TYPE_LEVEL_HIGH>,
+				<GIC_SPI 134 IRQ_TYPE_LEVEL_HIGH>;
+
+		dwc3@7000000 {
+			maximum-speed = "high-speed";
+			snps,dis_u2_susphy_quirk;
+			snps,dis_enblslpm_quirk;
+		};
         };
 };
 
