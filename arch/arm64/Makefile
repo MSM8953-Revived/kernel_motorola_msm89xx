@@ -164,6 +164,11 @@ Image.gz-dtb: Image.gz vendor/qcom/oxygen/msm8953-oxygen.dtb
 	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 endif
 
+ifeq ($(CONFIG_MACH_MOTOROLA_DEEN),y)
+Image.gz-dtb: Image.gz dtbs
+	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
+endif
+
 zinstall install:
 	$(Q)$(MAKE) $(build)=$(boot) $@
 

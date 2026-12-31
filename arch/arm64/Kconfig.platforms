@@ -426,4 +426,11 @@ config MACH_MOTOROLA_SANDERS
 	  Support for the Motorola Moto G5S Plus
 	  which is based on QCOM MSM8953 chipset.
 
+config MACH_MOTOROLA_DEEN
+	bool "Motorola One (deen)"
+	depends on ARCH_MSM8953
+	help
+	  Support for the Motorola One
+	  which is based on QCOM MSM8953 chipset.
+
 endmenu

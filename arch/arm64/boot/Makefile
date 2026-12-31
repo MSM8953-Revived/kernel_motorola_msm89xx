@@ -42,7 +42,14 @@ $(obj)/Image.bz2: $(obj)/Image FORCE
 $(obj)/Image.gz: $(obj)/Image FORCE
 	$(call if_changed,gzip)
 
-$(obj)/Image.gz-dtb: $(obj)/Image.gz $(obj)/dts/vendor/qcom/oxygen/msm8953-oxygen.dtb FORCE
+ifeq ($(CONFIG_MACH_MOTOROLA_DEEN),y)
+DTC_FLAGS += -p 1024
+APPENDED_DTBS := msm8953-deen-pvt1.dtb msm8953-deen-pvt2.dtb
+else
+APPENDED_DTBS := oxygen/msm8953-oxygen.dtb
+endif
+
+$(obj)/Image.gz-dtb: $(obj)/Image.gz $(addprefix $(obj)/dts/vendor/qcom/,$(APPENDED_DTBS)) FORCE
 	$(call if_changed,cat)
 
 $(obj)/Image.lz4: $(obj)/Image FORCE
