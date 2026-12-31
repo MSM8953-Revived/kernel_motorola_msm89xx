@@ -913,4 +913,10 @@ config INPUT_SX9310_TRIPLE
 	  Say Y to enable the SAR detection application, if N here not to use the
 	  this SAR sensor.
 
+config EPL8802
+	tristate "Eminent EPL8802 light and proximity sensor"
+	depends on I2C
+	help
+	  Say Y to support the EPL8802 sensor.
+
 endif
