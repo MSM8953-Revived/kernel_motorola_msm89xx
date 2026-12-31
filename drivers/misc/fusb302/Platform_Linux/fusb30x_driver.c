@@ -57,7 +57,6 @@ enum power_supply_property fusb_power_supply_props[] = {
 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
-	POWER_SUPPLY_PROP_TYPEC_CC_ORIENTATION,
 };
 
 static enum dual_role_property fusb_drp_properties[] = {

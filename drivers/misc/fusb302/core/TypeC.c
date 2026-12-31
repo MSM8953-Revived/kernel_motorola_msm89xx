@@ -257,14 +257,6 @@ int fusb_power_supply_get_property(struct power_supply *psy,
 		else
 			val->intval = gRequestOpVoltage*VOLTAGE_50MV;
 		break;
-	case POWER_SUPPLY_PROP_TYPEC_CC_ORIENTATION:
-		if (blnCCPinIsCC1)
-			val->intval = 1;
-		else if (blnCCPinIsCC2)
-			val->intval = 2;
-		else
-			val->intval = 0;
-		break;
 	default:
 		return -EINVAL;
 	}
