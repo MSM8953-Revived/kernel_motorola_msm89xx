@@ -913,6 +913,14 @@ config INPUT_SX9310_TRIPLE
 	  Say Y to enable the SAR detection application, if N here not to use the
 	  this SAR sensor.
 
+config INPUT_SX9310
+	tristate "Semtech SX9310 capacitive proximity sensor"
+	depends on I2C && SENSORS
+	# Both SX9310 drivers define the same global symbols
+	depends on INPUT_SX9310_TRIPLE=n
+	help
+	  Say Y to support the SX9310 SAR sensor.
+
 config EPL8802
 	tristate "Eminent EPL8802 light and proximity sensor"
 	depends on I2C
