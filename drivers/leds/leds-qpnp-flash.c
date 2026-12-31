@@ -1093,9 +1093,9 @@ static int flash_regulator_parse_dt(struct qpnp_flash_led *led,
 	const char *temp_string;
 	u32 val;
 
-	flash_node->reg_data = devm_kzalloc(&led->pdev->dev,
-					sizeof(struct flash_regulator_data *) *
+	flash_node->reg_data = devm_kcalloc(&led->pdev->dev,
 						flash_node->num_regulators,
+						sizeof(*flash_node->reg_data),
 						GFP_KERNEL);
 	if (!flash_node->reg_data) {
 		dev_err(&led->pdev->dev,
@@ -1782,7 +1782,7 @@ turn_off:
 	}
 
 	usleep_range(FLASH_RAMP_DN_DELAY_US_MIN, FLASH_RAMP_DN_DELAY_US_MAX);
-exit_flash_hdrm_sns:
+	/* Continue cleanup on failure instead of retrying while holding the lock. */
 	if (led->pdata->hdrm_sns_ch0_en) {
 		if (flash_node->id == FLASH_LED_0 ||
 				flash_node->id == FLASH_LED_SWITCH) {
@@ -1793,7 +1793,6 @@ exit_flash_hdrm_sns:
 			if (rc) {
 				dev_err(&led->pdev->dev,
 					"Headroom sense disable failed\n");
-				goto exit_flash_hdrm_sns;
 			}
 		}
 	}
@@ -1808,7 +1807,6 @@ exit_flash_hdrm_sns:
 			if (rc) {
 				dev_err(&led->pdev->dev,
 					"Headroom sense disable failed\n");
-				goto exit_flash_hdrm_sns;
 			}
 		}
 	}
@@ -1816,7 +1814,6 @@ exit_flash_led_work:
 	rc = qpnp_flash_led_module_disable(led, flash_node);
 	if (rc) {
 		dev_err(&led->pdev->dev, "Module disable failed\n");
-		goto exit_flash_led_work;
 	}
 error_enable_gpio:
 	if (flash_node->flash_on && flash_node->num_regulators > 0)
