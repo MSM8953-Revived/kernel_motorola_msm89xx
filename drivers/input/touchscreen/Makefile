@@ -120,3 +120,4 @@ obj-$(CONFIG_TOUCHSCREEN_NT36xxx)	+= nova_mmi/
 obj-$(CONFIG_TOUCHSCREEN_ILI9881H)	+= ilitek_mmi/
 obj-$(CONFIG_TOUCHSCREEN_SWEEP2WAKE)	+= sweep2wake.o
 obj-$(CONFIG_TOUCHSCREEN_DOUBLETAP2WAKE)	+= doubletap2wake.o
+obj-$(CONFIG_TOUCHSCREEN_SYNAPTICS_DSX_I2C_MMI)	+= synaptics_dsx_mmi/
