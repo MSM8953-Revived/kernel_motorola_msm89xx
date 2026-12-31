@@ -3372,7 +3372,7 @@ static struct snd_soc_dai_link msm8952_hdmi_dba_dai_link[] = {
 };
 /* msm8952_quin_dai_link: 5.4 dai_link component arrays */
 SND_SOC_DAILINK_DEF(msm8952_quin_dai_link_0_cpus, COMP_CPU("msm-dai-q6-mi2s.4"));
-SND_SOC_DAILINK_DEF(msm8952_quin_dai_link_0_codecs, COMP_CODEC("tas2560s.2-004e", "tas2560 Stereo ASI1"));
+SND_SOC_DAILINK_DEF(msm8952_quin_dai_link_0_codecs, COMP_CODEC("snd-soc-dummy", "snd-soc-dummy-dai"));
 SND_SOC_DAILINK_DEF(msm8952_quin_dai_link_0_platforms, COMP_PLATFORM("msm-pcm-routing"));
 
 static struct snd_soc_dai_link msm8952_quin_dai_link[] = {
