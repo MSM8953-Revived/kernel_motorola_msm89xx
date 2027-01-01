@@ -11,6 +11,9 @@
  * GNU General Public License for more details.
  */
 
+#include <dt-bindings/iio/qcom,spmi-vadc.h>
+
+#include "../../common/thermal.dtsi"
 #include "sdm632-moto-common-overlay.dtsi"
 #include "sdm632-channel-pinctrl-overlay.dtsi"
 #include "dsi-panel/dsi-panel-mot-djn-569-hd-vid.dtsi"
@@ -310,30 +313,58 @@
 
 &pm8953_vadc {
 	pinctrl-0 = <&chg_therm_default &msm_therm_default>;
-	/delete-node/ chan@11;
 
-	chan@11 {
+	pa_therm1 {
 		label = "chg_therm";
-		reg = <0x11>;
-		qcom,decimation = <0>;
-		qcom,pre-div-channel-scaling = <0>;
-		qcom,calibration-type = "ratiometric";
-		qcom,scale-function = <2>;
-		qcom,hw-settle-time = <2>;
-		qcom,fast-avg-setup = <0>;
-		qcom,vadc-thermal-node;
+	};
+};
+
+&pm8953_adc_tm_iio {
+	io-channels = <&pm8953_vadc VADC_LR_MUX3_BUF_XO_THERM>,
+		      <&pm8953_vadc VADC_P_MUX2_1_1>,
+		      <&pm8953_vadc VADC_P_MUX4_1_1>;
+
+	chg_therm {
+		reg = <VADC_P_MUX2_1_1>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
 	};
 
-	chan@13 {
-		label = "msm_therm";
-		reg = <0x13>;
-		qcom,decimation = <0>;
-		qcom,pre-div-channel-scaling = <0>;
-		qcom,calibration-type = "ratiometric";
-		qcom,scale-function = <2>;
-		qcom,hw-settle-time = <2>;
-		qcom,fast-avg-setup = <0>;
-		qcom,vadc-thermal-node;
+	msm_therm {
+		reg = <VADC_P_MUX4_1_1>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+	};
+};
+
+&pmi632_vadc {
+	quiet_therm {
+		reg = <ADC_GPIO2_PU2>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+	};
+
+	typec_therm {
+		reg = <ADC_GPIO1_PU2>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+	};
+};
+
+&pmi632_adc_tm {
+	io-channels = <&pmi632_vadc ADC_GPIO2_PU2>,
+		      <&pmi632_vadc ADC_GPIO1_PU2>;
+
+	quiet_therm {
+		reg = <ADC_GPIO2_PU2>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+	};
+
+	typec_therm {
+		reg = <ADC_GPIO1_PU2>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
 	};
 };
 
@@ -376,7 +407,7 @@
 	msm_therm {
 		polling-delay-passive = <0>;
 		polling-delay = <1000>;
-		thermal-sensors = <&pm8953_vadc 0x13>;
+		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX4_1_1>;
 		thermal-governor = "user_space";
 
 		trips {
@@ -391,7 +422,7 @@
 	chg_therm {
 		polling-delay-passive = <0>;
 		polling-delay = <1000>;
-		thermal-sensors = <&pm8953_vadc 0x11>;
+		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX2_1_1>;
 		thermal-governor = "user_space";
 
 		trips {
@@ -406,7 +437,7 @@
 	quiet_therm {
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
-		thermal-sensors = <&pmi632_adc_tm 0x53>;
+		thermal-sensors = <&pmi632_adc_tm ADC_GPIO2_PU2>;
 		thermal-governor = "user_space";
 
 		trips {
@@ -421,7 +452,7 @@
 	typec_therm {
 		polling-delay-passive = <0>;
 		polling-delay = <0>;
-		thermal-sensors = <&pmi632_adc_tm 0x52>;
+		thermal-sensors = <&pmi632_adc_tm ADC_GPIO1_PU2>;
 		thermal-governor = "user_space";
 
 		trips {

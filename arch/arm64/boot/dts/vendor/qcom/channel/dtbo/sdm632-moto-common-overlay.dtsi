@@ -161,12 +161,6 @@
 		mem-size = <0x20000>;
 	};
 
-	sys_temp_support {
-		compatible = "mmi,sys-temp";
-		mmi,temperature-names = "front_temp",
-			"back_temp";
-		status = "ok";
-    };
 };
 &other_ext_mem {
 	reg = <0x0 0x84300000 0x0 0x2500000>;
