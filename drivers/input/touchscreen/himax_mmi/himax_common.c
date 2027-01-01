@@ -2802,8 +2802,9 @@ err_dt_ic_data_fail:
 	kfree(pdata);
 err_dt_platform_data_fail:
 	kfree(ts);
+	private_ts = NULL;
 	probe_fail_flag = 1;
-	return err;
+	return err ? err : -ENODEV;
 }
 
 void himax_chip_common_deinit(void)
