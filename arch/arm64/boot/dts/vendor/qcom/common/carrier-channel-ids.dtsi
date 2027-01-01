@@ -12,6 +12,25 @@
  */
 
 
+#ifndef MOTO_CARRIER_43
+#define MOTO_CARRIER_43 "undefined"
+#endif
+#ifndef MOTO_CARRIER_108
+#define MOTO_CARRIER_108 "undefined"
+#endif
+#ifndef MOTO_CARRIER_136
+#define MOTO_CARRIER_136 "aio"
+#endif
+#ifndef MOTO_CARRIER_152
+#define MOTO_CARRIER_152 "undefined"
+#endif
+#ifndef MOTO_CARRIER_153
+#define MOTO_CARRIER_153 "undefined"
+#endif
+#ifndef MOTO_CARRIER_154
+#define MOTO_CARRIER_154 "charter"
+#endif
+
 / {
 	channel-id-map =
 		"acg",		/* 0 - Engineering or ACG */
@@ -57,7 +76,7 @@
 		"opencl",	/* 40 */
 		"openmx",	/* 41 */
 		"altmx",	/* 42 */
-		"undefined",	/* 43 */
+		MOTO_CARRIER_43,	/* 43 */
 		"undefined",	/* 44 */
 		"undefined",	/* 45 */
 		"undefined",	/* 46 */
@@ -122,7 +141,7 @@
 		"vipeu",	/* 105 */
 		"veoneu",	/* 106 */
 		"openeu",	/* 107 */
-		"undefined",	/* 108 */
+		MOTO_CARRIER_108,	/* 108 */
 		"undefined",	/* 109 */
 		"undefined",	/* 110 */
 		"undefined",	/* 111 */
@@ -150,7 +169,7 @@
 		"tmo",		/* 133 */
 		"sprint",	/* 134 */
 		"repw",		/* 135 */
-		"aio",		/* 136 */
+		MOTO_CARRIER_136,		/* 136 */
 		"cricket",	/* 137 */
 		"cc",		/* 138 */
 		"usc",		/* 139 */
@@ -166,9 +185,9 @@
 		"lra",		/* 149 */
 		"comcast",	/* 150 */
 		"fi",		/* 151 */
-		"undefined",	/* 152 */
-		"undefined",	/* 153 */
-		"charter",	/* 154 */
+		MOTO_CARRIER_152,	/* 152 */
+		MOTO_CARRIER_153,	/* 153 */
+		MOTO_CARRIER_154,	/* 154 */
 		"undefined",	/* 155 */
 		"undefined",	/* 156 */
 		"undefined",	/* 157 */

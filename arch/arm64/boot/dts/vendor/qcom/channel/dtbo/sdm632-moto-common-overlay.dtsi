@@ -11,7 +11,14 @@
  * GNU General Public License for more details.
  */
 
-#include "carrier-channel-ids.dtsi"
+#define MOTO_CARRIER_43 "openpe"
+#define MOTO_CARRIER_108 "reteu2"
+#define MOTO_CARRIER_136 "attpre"
+#define MOTO_CARRIER_152 "vzwpre"
+#define MOTO_CARRIER_153 "boost"
+#define MOTO_CARRIER_154 "undefined"
+
+#include "../../common/carrier-channel-ids.dtsi"
 #include "sdm632-moto-pinctrl-overlay.dtsi"
 #include "moto-mem-reserve.h"
 #include "../../common/storage.dtsi"
