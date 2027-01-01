@@ -10,6 +10,13 @@
 #include <linux/slab.h>
 #include <linux/interrupt.h>
 
+#ifndef KEY_CAP_CS0
+#define KEY_CAP_CS0	0x270
+#define KEY_CAP_CS1	0x271
+#define KEY_CAP_CS2	0x272
+#define KEY_CAP_COMB	0x272
+#endif
+
 /*
  *  I2C Registers
  */
