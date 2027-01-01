@@ -10,10 +10,25 @@
  * GNU General Public License for more details.
  */
 
+/ {
+	soc {
+		cpuss_dump: cpuss_dump {
+			compatible = "qcom,cpuss-dump";
+		};
+	};
+};
+
 #include "../../sdm632.dtsi"
 #include "../../sdm450-pmi632.dtsi"
+#include "../../common/android.dtsi"
 
 &soc {
+	/delete-node/ devfreq-cpufreq;
+	/delete-node/ qcom,cci;
+	/delete-node/ etm@61b3000;
+	/delete-node/ etm@61b7000;
+	/delete-node/ etm@61bb000;
+	/delete-node/ etm@61bf000;
 	spi_7: spi@7af7000 { };
 };
 
