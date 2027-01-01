@@ -167,15 +167,15 @@ struct aw8624 {
 	struct device *dev;
 
 	struct mutex lock;
-	struct wake_lock wk_lock;
+	struct wakeup_source *wk_lock;
 	unsigned char wk_lock_flag;
 	struct hrtimer timer;
 	struct work_struct vibrator_work;
 	struct work_struct rtp_work;
 	struct delayed_work ram_work;
 	struct delayed_work stop_work;
-	struct timeval current_time;
-	struct timeval pre_enter_time;
+	ktime_t current_time;
+	ktime_t pre_enter_time;
 	struct led_classdev to_dev;
 
 	struct fileops fileops;

@@ -28,7 +28,7 @@
 #include <asm/uaccess.h>
 #include <linux/syscalls.h>
 #include <linux/power_supply.h>
-#include <linux/wakelock.h>
+#include <linux/pm_wakeup.h>
 #include <linux/jiffies.h>
 #include "aw8624.h"
 #include "aw8624_reg.h"
@@ -435,9 +435,9 @@ static int aw8624_haptic_play_go(struct aw8624 *aw8624, bool flag)
 {
 	pr_debug("%s enter\n", __func__);
 	if (!flag) {
-		do_gettimeofday(&aw8624->current_time);
-		aw8624->interval_us = (aw8624->current_time.tv_sec-aw8624->pre_enter_time.tv_sec) * 1000000
-			+ (aw8624->current_time.tv_usec-aw8624->pre_enter_time.tv_usec);
+		aw8624->current_time = ktime_get();
+		aw8624->interval_us = ktime_us_delta(aw8624->current_time,
+						     aw8624->pre_enter_time);
 		if (aw8624->interval_us < 2000) {
 			pr_info("aw8624->interval_us t=%d\n",aw8624->interval_us);
 			mdelay(2);
@@ -446,7 +446,7 @@ static int aw8624_haptic_play_go(struct aw8624 *aw8624, bool flag)
 	if (flag == true) {
 		aw8624_i2c_write_bits(aw8624, AW8624_REG_GO,
 			AW8624_BIT_GO_MASK, AW8624_BIT_GO_ENABLE);
-		do_gettimeofday(&aw8624->pre_enter_time);
+		aw8624->pre_enter_time = ktime_get();
 	} else {
 		aw8624_i2c_write_bits(aw8624, AW8624_REG_GO,
 			AW8624_BIT_GO_MASK, AW8624_BIT_GO_DISABLE);
@@ -2465,11 +2465,11 @@ static void aw8624_vibrator_work_routine(struct work_struct *work)
 		hrtimer_start(&aw8624->timer,
 			ktime_set(aw8624->duration / 1000, (aw8624->duration % 1000) * 1000000),
 			HRTIMER_MODE_REL);
-		wake_lock(&aw8624->wk_lock);
+		__pm_stay_awake(aw8624->wk_lock);
 		aw8624->wk_lock_flag = 1;
 	} else {
 		if (aw8624->wk_lock_flag == 1) {
-			wake_unlock(&aw8624->wk_lock);
+			__pm_relax(aw8624->wk_lock);
 			aw8624->wk_lock_flag = 0;
 		}
 	}
@@ -2914,7 +2914,7 @@ static int aw8624_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *
 
 	g_aw8624 = aw8624;
 
-	wake_lock_init(&aw8624->wk_lock, WAKE_LOCK_SUSPEND, "aw8624_wakelock");
+	aw8624->wk_lock = wakeup_source_register(&i2c->dev, "aw8624_wakelock");
 
 	aw8624_vibrator_init(aw8624);
 	aw8624_haptic_init(aw8624);
@@ -2954,7 +2954,7 @@ static int aw8624_i2c_remove(struct i2c_client *i2c)
 	mutex_destroy(&aw8624->lock);
 	mutex_destroy(&aw8624->haptic_audio.lock);
 
-	wake_lock_destroy(&aw8624->wk_lock);
+	wakeup_source_unregister(aw8624->wk_lock);
 
 	sysfs_remove_group(&i2c->dev.kobj, &aw8624_attribute_group);
 	sysfs_remove_group(&i2c->dev.kobj, &aw8624_vibrator_attribute_group);
