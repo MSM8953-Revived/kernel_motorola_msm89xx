@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0
-# Build the kernel and a flashable zip for the Moto G5s Plus (sanders), which
-# takes a QCDT dt.img, or the Motorola One (deen), which takes Image.gz-dtb.
+# Build the kernel and a flashable zip for the Moto G5s Plus (sanders) and the
+# Moto G6 Play (aljeter), which take a QCDT dt.img, or the Motorola One (deen),
+# which takes Image.gz-dtb.
 # Adapted from the build.sh of Sanders-Revived/kernel_motorola_msm8953.
 
 set -euo pipefail
@@ -43,10 +44,11 @@ die() {
 
 usage() {
     cat <<EOF
-Usage: ./build.sh [sanders|deen] [options]
+Usage: ./build.sh [sanders|deen|aljeter] [options]
 
   sanders       Moto G5s Plus (default)
   deen          Motorola One
+  aljeter       Moto G6 Play
   -bakasu       Build with BakaSU
   -susfs        Build with BakaSU and SUSFS
   --clean       Remove the output directory before building
@@ -60,7 +62,7 @@ EOF
 
 for arg in "$@"; do
     case "$arg" in
-        sanders|deen) DEVICE="$arg" ;;
+        sanders|deen|aljeter) DEVICE="$arg" ;;
         --clean|-c) CLEAN=1 ;;
         --no-zip) PACKAGE=0 ;;
         -bakasu|--bakasu) BAKASU=1 ;;
@@ -72,7 +74,14 @@ for arg in "$@"; do
 done
 
 case "$DEVICE" in
-    sanders) IMAGE=Image.gz ;;
+    sanders)
+        IMAGE=Image.gz
+        QCDT_DTBS=(sanders/msm8953-sanders-p{1..4}.dtb)
+        ;;
+    aljeter)
+        IMAGE=Image.gz
+        QCDT_DTBS=(aljeter/msm8937-aljeter-p0.dtb)
+        ;;
     deen) IMAGE=Image.gz-dtb ;;
     *) die "Unknown device: $DEVICE" ;;
 esac
@@ -126,8 +135,8 @@ fi
 kernel_make "$IMAGE" dtbs
 [[ -s "$KERNEL_IMG" ]] || die "$IMAGE was not generated"
 
-# deen boots the DTBs appended to the image, so only sanders needs a dt.img.
-if [[ "$DEVICE" == sanders ]]; then
+# deen boots the DTBs appended to the image, the others take a dt.img.
+if [[ "$IMAGE" == Image.gz ]]; then
     if [[ ! -f "$DTBTOOL_DIR/dtbtool.c" ]]; then
         printf '[*] Cloning dtbToolLineage\n'
         git clone --depth=1 --single-branch --branch "$DTBTOOL_REF" \
@@ -135,12 +144,12 @@ if [[ "$DEVICE" == sanders ]]; then
     fi
     "${HOSTCC:-cc}" -O2 -o "$DTBTOOL_BIN" "$DTBTOOL_DIR/dtbtool.c"
 
-    # Only the sanders revisions go into the QCDT table.
-    stage="$OUT_DIR/sanders-dtbs"
+    # Only the revisions of this device go into the QCDT table.
+    stage="$OUT_DIR/$DEVICE-dtbs"
     rm -rf "$stage"
     mkdir -p "$stage"
-    for rev in p1 p2 p3 p4; do
-        cp "$DTB_DIR/sanders/msm8953-sanders-$rev.dtb" "$stage/"
+    for dtb in "${QCDT_DTBS[@]}"; do
+        cp "$DTB_DIR/$dtb" "$stage/"
     done
 
     printf '[*] Generating dt.img\n'
@@ -164,11 +173,11 @@ if [[ "$PACKAGE" == 1 ]]; then
     sed -i "s|^supported\.versions=.*|supported.versions=${AK3_SUPPORTED_VERSIONS}|" \
         "$ak3/anykernel.sh"
     cp "$KERNEL_IMG" "$ak3/$IMAGE"
-    [[ "$DEVICE" != sanders ]] || cp "$QCDT_IMG" "$ak3/dt"
+    [[ "$IMAGE" != Image.gz ]] || cp "$QCDT_IMG" "$ak3/dt"
     (cd "$ak3" && zip -qr9 "$zip_path" . -x './.git/*' './README.md' './*placeholder*')
     rm -rf "$ak3"
     printf '[+] Package: %s\n' "$zip_path"
 fi
 
 printf '[+] Image: %s\n' "$KERNEL_IMG"
-[[ "$DEVICE" != sanders ]] || printf '[+] dt.img: %s\n' "$QCDT_IMG"
+[[ "$IMAGE" != Image.gz ]] || printf '[+] dt.img: %s\n' "$QCDT_IMG"
