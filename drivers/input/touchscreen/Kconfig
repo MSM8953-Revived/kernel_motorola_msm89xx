@@ -1370,6 +1370,24 @@ source "drivers/input/touchscreen/focaltech_mmi/Kconfig"
 #source "drivers/input/touchscreen/nt36xxx/Kconfig"
 source "drivers/input/touchscreen/nova_mmi/Kconfig"
 
+config TOUCHSCREEN_HIMAX_MMI_CHIPSET
+	bool "Himax MMI touchscreen support"
+	depends on I2C
+
+source "drivers/input/touchscreen/himax_mmi/Kconfig"
+
+config TOUCHSCREEN_ILITEK_CHIPSET
+	bool "Ilitek touchscreen support"
+	depends on I2C
+
+source "drivers/input/touchscreen/ilitek_9881h_mmi/Kconfig"
+
+config TOUCHSCREEN_NOVATEK_CHIPSET
+	bool "Novatek touchscreen support"
+	depends on I2C
+
+source "drivers/input/touchscreen/nova_36525_mmi/Kconfig"
+
 config TOUCHSCREEN_SWEEP2WAKE
         bool "Sweep2Wake for touchscreens"
         default n
