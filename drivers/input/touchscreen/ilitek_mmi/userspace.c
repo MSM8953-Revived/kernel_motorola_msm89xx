@@ -142,6 +142,7 @@ int str2hex(char *str)
 
 EXPORT_SYMBOL(str2hex);
 
+#ifdef CONFIG_TOUCHSCREEN_ILI9881H_DEBUG
 static ssize_t ilitek_proc_debug_switch_read(struct file *pFile,
 					     char __user *buff, size_t nCount,
 					     loff_t *pPos)
@@ -1747,6 +1748,20 @@ void ilitek_proc_remove(void)
 }
 
 EXPORT_SYMBOL(ilitek_proc_remove);
+#else
+void netlink_reply_msg(void *raw, int size)
+{
+}
+
+int ilitek_proc_init(void)
+{
+	return 0;
+}
+
+void ilitek_proc_remove(void)
+{
+}
+#endif /* CONFIG_TOUCHSCREEN_ILI9881H_DEBUG */
 
 
 static ssize_t drv_power_on_show(struct device *pDevice, struct device_attribute *pAttr, char *pBuf)

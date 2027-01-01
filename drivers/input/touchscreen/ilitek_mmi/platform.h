@@ -82,7 +82,8 @@ struct ilitek_platform_data {
 	bool debug_node_open;
 	int debug_data_frame;
 	wait_queue_head_t inq;
-	unsigned char debug_buf[1024][2048];
+	unsigned char debug_buf[IS_ENABLED(CONFIG_TOUCHSCREEN_ILI9881H_DEBUG) ?
+				1024 : 1][2048];
 	struct mutex ilitek_debug_mutex;
 	struct mutex ilitek_debug_read_mutex;
 

@@ -10,3 +10,13 @@ config TOUCHSCREEN_ILI9881H
     Say Y here if you have Ilitek touch panel.
     If unsure, say N.
 
+config TOUCHSCREEN_ILI9881H_DEBUG
+    bool "Ilitek factory debug interface"
+    depends on TOUCHSCREEN_ILI9881H
+    default n
+    help
+    Creates world writable nodes under /proc/ilitek and a netlink socket
+    that can drive the controller directly and receive touch data. Their
+    handlers do not validate user input. Only for panel bring-up.
+    If unsure, say N.
+
