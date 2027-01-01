@@ -856,7 +856,8 @@ int core_config_get_tp_info(void)
 	core_config->tp_info->self_rx_channel_num = g_read_buf[12];
 	core_config->tp_info->side_touch_type = g_read_buf[13];
 	core_config->tp_info->nMaxTouchNum = g_read_buf[9];
-	core_config->tp_info->nKeyCount = g_read_buf[10];
+	/* 30 bytes of key info hold 5 keys */
+	core_config->tp_info->nKeyCount = min_t(uint8_t, g_read_buf[10], 5);
 
 	core_config->tp_info->nMaxKeyButtonNum = 5;
 
