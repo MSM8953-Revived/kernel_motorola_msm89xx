@@ -1771,13 +1771,13 @@ static DEVICE_ATTR(productinfo, 0444, drv_product_info_show, NULL);
 static ssize_t drv_force_reflash_store(struct device *pDevice, struct device_attribute *pAttr, const char *pBuf, size_t nSize)
 {
 	int temp;
+	char val[8];
 	ipio_info ("*** %s() ***\n", __func__);
 	// ipio_info( "pBuf = %s\n", pBuf);
-	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
-	memcpy(g_user_buf, pBuf, nSize - 1);
+	strlcpy(val, pBuf, sizeof(val));
 
-	ipio_info ("%s g_user_buf=%s\n", __func__, g_user_buf);
-	temp = katoi(g_user_buf);
+	ipio_info ("%s val=%s\n", __func__, val);
+	temp = katoi(val);
 	ipio_info ("%s temp=%d\n", __func__, temp);
 	if (temp == 1)
 		core_firmware->force_upgrad = true;
@@ -1802,14 +1802,17 @@ static ssize_t do_reflash_store(struct device *pDevice, struct device_attribute 
 {
 	int ret;
 	char prefix[128] = "ILITEK";
+	char name[128] = { 0 };
 	const char *chip_name = ipd->TP_IC_TYPE;
 
 	//int temp;
 	ipio_info ("*** %s() ***\n", __func__);
 	// ipio_info( "pBuf = %s\n", pBuf);
-	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
-	memcpy(g_user_buf, pBuf, nSize - 1);
-	ipio_info ("%s g_user_buf=%s\n", __func__, g_user_buf);
+	if (!nSize || nSize > sizeof(name))
+		return -EINVAL;
+	/* drop the trailing newline */
+	memcpy(name, pBuf, nSize - 1);
+	ipio_info ("%s name=%s\n", __func__, name);
 
 	if (ipd->suspended == true) {
 		ipio_err("%s: In suspend state, try again later\n", __func__);
@@ -1824,12 +1827,12 @@ static ssize_t do_reflash_store(struct device *pDevice, struct device_attribute 
 	}
 
 	if (core_firmware->force_upgrad != 1) {
-		if (strnstr(g_user_buf, prefix, strnlen(g_user_buf, USER_STR_BUFF * sizeof(unsigned char))) <= 0) {
+		if (strnstr(name, prefix, strnlen(name, sizeof(name))) <= 0) {
 			ipio_err("%s: FW does not belong to %s\n", __func__, prefix);
 			ret = -EINVAL;
 			goto exit;
 		}
-		if (strnstr(g_user_buf, chip_name, strnlen(g_user_buf, USER_STR_BUFF * sizeof(unsigned char))) <= 0) {
+		if (strnstr(name, chip_name, strnlen(name, sizeof(name))) <= 0) {
 			ipio_err("%s: FW does not belong to chip %s\n", __func__, chip_name);
 			ret = -EINVAL;
 			goto exit;
@@ -1843,7 +1846,7 @@ static ssize_t do_reflash_store(struct device *pDevice, struct device_attribute 
 	if (ipd->isEnablePollCheckPower)
 		cancel_delayed_work_sync(&ipd->check_power_status_work);
 
-	ret = core_firmware_upgrade(g_user_buf, false);
+	ret = core_firmware_upgrade(name, false);
 
 	ilitek_platform_enable_irq();
 

@@ -120,6 +120,11 @@ static void i2cuart_recv_packet(void)
 
 	need_read_len = need_read_len * one_data_bytes + 1;
 
+	if (actual_len < 0 || need_read_len > 2048 - g_fr_node->len) {
+		ipio_err("Bad i2cuart packet length %d\n", need_read_len);
+		return;
+	}
+
 	if (need_read_len > actual_len) {
 		g_fr_uart = kmalloc(sizeof(*g_fr_uart), GFP_ATOMIC);
 		if (ERR_ALLOC_MEM(g_fr_uart)) {
@@ -131,6 +136,8 @@ static void i2cuart_recv_packet(void)
 		g_fr_uart->data = kzalloc(g_fr_uart->len, GFP_ATOMIC);
 		if (ERR_ALLOC_MEM(g_fr_uart->data)) {
 			ipio_err("Failed to allocate g_fr_uart memory %ld\n", PTR_ERR(g_fr_uart->data));
+			kfree(g_fr_uart);
+			g_fr_uart = NULL;
 			return;
 		}
 
@@ -239,6 +246,16 @@ static int parse_touch_package_v5_0(uint8_t pid)
 	}
 
 	/* start to parsing the packet of finger report */
+	/* the last finger slot must fit in what was read for this mode */
+	if ((pid == protocol->demo_pid &&
+	     g_fr_node->len < 4 * ipd->MAX_TOUCH_NUM + 1) ||
+	    (pid == protocol->debug_pid &&
+	     g_fr_node->len < 4 * ipd->MAX_TOUCH_NUM + 5)) {
+		ipio_err("Report too short: %d\n", g_fr_node->len);
+		res = ERROR;
+		goto out;
+	}
+
 	if (pid == protocol->demo_pid) {
 		ipio_debug(DEBUG_FINGER_REPORT, " **** Parsing DEMO packets : 0x%x ****\n", pid);
 
@@ -680,7 +697,8 @@ void core_fr_handler(void)
 					if (core_fr->isEnableNetlink)
 						netlink_reply_msg(tdata, g_total_len);
 
-					if (ipd->debug_node_open) {
+					if (ipd->debug_node_open &&
+					    ipd->debug_data_frame < ARRAY_SIZE(ipd->debug_buf)) {
 						mutex_lock(&ipd->ilitek_debug_mutex);
 						memset(ipd->debug_buf[ipd->debug_data_frame], 0x00,
 							   (uint8_t) sizeof(uint8_t) * 2048);

@@ -109,6 +109,9 @@ int core_i2c_write(uint8_t nSlaveId, uint8_t *pBuf, uint16_t nSize)
 		res = -ENOMEM;
 		goto out;
 	}
+	/* callers pass stack buffers, which must not be DMA-mapped */
+	memcpy(txbuf, pBuf, nSize);
+	msgs[0].buf = txbuf;
 	if (protocol->major >= 5 && protocol->mid >= 4) {
 		if (core_fr->actual_fw_mode == protocol->test_mode && pBuf[0] == 0xF1) {
 			check_sum = core_fr_calc_checksum(pBuf, nSize);
@@ -139,6 +142,7 @@ EXPORT_SYMBOL(core_i2c_write);
 int core_i2c_read(uint8_t nSlaveId, uint8_t *pBuf, uint16_t nSize)
 {
 	int res = 0;
+	uint8_t *rxbuf;
 
 	struct i2c_msg msgs[] = {
 		{
@@ -161,6 +165,12 @@ int core_i2c_read(uint8_t nSlaveId, uint8_t *pBuf, uint16_t nSize)
 	}
 #endif /* I2C_DMA */
 
+	/* callers pass stack buffers, which must not be DMA-mapped */
+	rxbuf = kzalloc(nSize, GFP_KERNEL);
+	if (!rxbuf)
+		return -ENOMEM;
+	msgs[0].buf = rxbuf;
+
 	if (i2c_transfer(core_i2c->client->adapter, msgs, 1) < 0) {
 		res = -EIO;
 		ipio_err("I2C Read Error, res = %d\n", res);
@@ -173,6 +183,10 @@ int core_i2c_read(uint8_t nSlaveId, uint8_t *pBuf, uint16_t nSize)
 #endif /* I2C_DMA */
 
 out:
+	/* keep the old contents of pBuf when the transfer fails */
+	if (!res)
+		memcpy(pBuf, rxbuf, nSize);
+	kfree(rxbuf);
 	return res;
 }
 EXPORT_SYMBOL(core_i2c_read);

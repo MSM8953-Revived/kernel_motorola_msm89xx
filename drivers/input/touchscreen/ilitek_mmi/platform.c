@@ -385,6 +385,7 @@ static int ilitek_platform_input_init(void)
 
 	if (ERR_ALLOC_MEM(ipd->input_device)) {
 		ipio_err("Failed to allocate touch input device\n");
+		ipd->input_device = NULL;
 		res = -ENOMEM;
 		goto fail_alloc;
 	}
@@ -411,13 +412,10 @@ static int ilitek_platform_input_init(void)
 
 	return res;
 
-fail_alloc:
-	input_free_device(core_fr->input_device);
-	return res;
-
 out:
-	input_unregister_device(ipd->input_device);
-	input_free_device(core_fr->input_device);
+	input_free_device(ipd->input_device);
+	ipd->input_device = NULL;
+fail_alloc:
 	return res;
 }
 
@@ -426,8 +424,6 @@ static int kthread_handler(void *arg)
 {
 	int res = 0;
 	char *str = (char *)arg;
-
-	DEFINE_WAIT_FUNC(wait, woken_wake_function);
 
 	if (strcmp(str, "boot_fw") == 0) {
 		/* FW Upgrade event */
@@ -455,14 +451,10 @@ static int kthread_handler(void *arg)
 			ipio_debug(DEBUG_IRQ,
 				   "kthread: before->irq_trigger = %d\n",
 				   ipd->irq_trigger);
-			add_wait_queue(&waiter, &wait);
-			for (;;) {
-				if (ipd->irq_trigger)
-					break;
-				wait_woken(&wait, TASK_INTERRUPTIBLE, MAX_SCHEDULE_TIMEOUT);
-			}
-			remove_wait_queue(&waiter, &wait);
-			wait_event_interruptible(waiter, ipd->irq_trigger);
+			wait_event_interruptible(waiter,
+				ipd->irq_trigger || kthread_should_stop());
+			if (kthread_should_stop())
+				break;
 			ipd->irq_trigger = false;
 			set_current_state(TASK_RUNNING);
 			ipio_debug(DEBUG_IRQ,
@@ -484,16 +476,16 @@ static int ilitek_platform_isr_register(void)
 	int res = 0;
 
 #ifdef USE_KTHREAD
-	ipd->irq_thread = kthread_run(kthread_handler, "irq",
-	 "ili_irq_thread");
-	if (ipd->irq_thread == (struct task_struct *)ERR_PTR) {
-		ipd->irq_thread = NULL;
-		ipio_err("Failed to create kthread\n");
-		res = -ENOMEM;
-		goto out;
-	}
 	ipd->irq_trigger = false;
 	ipd->free_irq_thread = false;
+	ipd->irq_thread = kthread_run(kthread_handler, "irq",
+	 "ili_irq_thread");
+	if (IS_ERR(ipd->irq_thread)) {
+		res = PTR_ERR(ipd->irq_thread);
+		ipd->irq_thread = NULL;
+		ipio_err("Failed to create kthread\n");
+		goto out;
+	}
 #else
 	INIT_WORK(&ipd->report_work_queue, ilitek_platform_work_queue);
 #endif /* USE_KTHREAD */
@@ -510,6 +502,10 @@ static int ilitek_platform_isr_register(void)
 
 	if (res != 0) {
 		ipio_err("Failed to register irq handler, irq = %d, res = %d\n", ipd->isr_gpio, res);
+#ifdef USE_KTHREAD
+		kthread_stop(ipd->irq_thread);
+		ipd->irq_thread = NULL;
+#endif
 		goto out;
 	}
 
@@ -634,6 +630,36 @@ static int ilitek_platform_core_init(void)
 	return 0;
 }
 
+static void ilitek_platform_free(void)
+{
+	kfree(ipd);
+	ipd = NULL;
+}
+
+/* Quiesce everything that can call back into the driver. */
+static void ilitek_platform_stop(void)
+{
+	free_irq(ipd->isr_gpio, NULL);
+
+#ifdef USE_KTHREAD
+	if (ipd->irq_thread != NULL) {
+		kthread_stop(ipd->irq_thread);
+		ipd->irq_thread = NULL;
+	}
+#endif /* USE_KTHREAD */
+
+#ifdef CONFIG_FB
+	if (ipd->ilitek_att_wq) {
+		cancel_delayed_work_sync(&ipd->work_att);
+		destroy_workqueue(ipd->ilitek_att_wq);
+		ipd->ilitek_att_wq = NULL;
+	}
+	fb_unregister_client(&ipd->notifier_fb);
+#else
+	unregister_early_suspend(&ipd->early_suspend);
+#endif /* CONFIG_FB */
+}
+
 #if (INTERFACE == I2C_INTERFACE)
 static int ilitek_platform_remove(struct i2c_client *client)
 #else
@@ -642,44 +668,23 @@ static int ilitek_platform_remove(struct spi_device *spi)
 {
 	ipio_info("Remove platform components\n");
 
-	if (ipd->isEnableIRQ)
-		disable_irq_nosync(ipd->isr_gpio);
+	ilitek_platform_stop();
+	ilitek_platform_core_remove();
 
-	if (ipd->isr_gpio != 0 && ipd->int_gpio != 0 && ipd->reset_gpio != 0) {
-		free_irq(ipd->isr_gpio, (void *)ipd->i2c_id);
-		gpio_free(ipd->int_gpio);
-		gpio_free(ipd->reset_gpio);
-	}
-#ifdef CONFIG_FB
-	fb_unregister_client(&ipd->notifier_fb);
-#else
-	unregister_early_suspend(&ipd->early_suspend);
-#endif /* CONFIG_FB */
-
-#ifdef USE_KTHREAD
-	if (ipd->irq_thread != NULL) {
-		ipd->irq_trigger = true;
-		ipd->free_irq_thread = true;
-		wake_up_interruptible(&waiter);
-		kthread_stop(ipd->irq_thread);
-		ipd->irq_thread = NULL;
-	}
-#endif /* USE_KTHREAD */
-
-	if (ipd->input_device != NULL) {
+	if (ipd->input_device != NULL)
 		input_unregister_device(ipd->input_device);
-//		input_free_device(ipd->input_device);
-		input_free_device(NULL);
-	}
 
 	if (ipd->vpower_reg_nb) {
 		cancel_delayed_work_sync(&ipd->check_power_status_work);
 		destroy_workqueue(ipd->check_power_status_queue);
 	}
 
-	ilitek_platform_core_remove();
+	if (gpio_is_valid(ipd->int_gpio))
+		gpio_free(ipd->int_gpio);
+	if (gpio_is_valid(ipd->reset_gpio))
+		gpio_free(ipd->reset_gpio);
 
-	ipio_kfree((void **)&ipd);
+	ilitek_platform_free();
 
 	return 0;
 }
@@ -697,7 +702,7 @@ static int Ili_parse_dt(struct device *dev,
 	int coords_size;
 
 	rc = of_property_read_string(np, "ilitek,tp_ic_type", &pdata->TP_IC_TYPE);
-	if (rc && (rc != -EINVAL)) {
+	if (rc) {
 		ipio_err("Unable to read name\n");
 		return rc;
 	}
@@ -796,6 +801,11 @@ static int Ili_parse_dt(struct device *dev,
 	else
 		return rc;
 
+	/* the report parser has room for 10 fingers */
+	if (!pdata->TPD_WIDTH || !pdata->TPD_HEIGHT ||
+	    !pdata->MAX_TOUCH_NUM || pdata->MAX_TOUCH_NUM > 10)
+		return -EINVAL;
+
 	return 0;
 
 }
@@ -853,10 +863,10 @@ static int ilitek_platform_probe(struct spi_device *spi)
 	ipd->spi = spi;
 #endif
 	/* Get dtsi configured value*/
-	ipd->TP_IC_TYPE = kzalloc(128, GFP_KERNEL);
 	ret = Ili_parse_dt(&client->dev, ipd);
 	if (ret) {
 		ipio_err("DT parsing failed\n");
+		ilitek_platform_free();
 		return ret;
 	}
 
@@ -1033,16 +1043,25 @@ static int ilitek_platform_probe(struct spi_device *spi)
 	return 0;
 
 sys_init_err:
+	ilitek_proc_remove();
 reg_power_check_err:
 reg_suspend_err:
-	free_irq(ipd->isr_gpio, (void *)ipd->i2c_id);
+	ilitek_platform_stop();
 isr_register_err:
 #ifndef BOOT_FW_UPGRADE
+	input_unregister_device(ipd->input_device);
 input_init_err:
 #endif
 read_tp_info_err:
-
 core_init_err:
+	core_flash_remove();
+	core_firmware_remove();
+	core_fr_remove();
+	core_config_remove();
+	core_i2c_remove();
+	core_protocol_remove();
+	core_gesture_remove();
+
 	if (gpio_is_valid(ipd->int_gpio))
 		gpio_free(ipd->int_gpio);
 	if (gpio_is_valid(ipd->reset_gpio))
@@ -1060,6 +1079,7 @@ reg_vdd_set_vtg:
 reg_vdd_put:
 	if (ipd->REGULATOR_POWER_ON)
 		regulator_put(ipd->vdd);
+	ilitek_platform_free();
 	return ret;
 }
 
