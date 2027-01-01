@@ -17,6 +17,17 @@
 #include <linux/sde_io_util.h>
 #else
 #include <linux/mdss_io_util.h>
+
+/* The fbdev driver provides the same helpers under its own names */
+#define dss_clk			mdss_clk
+#define dss_vreg		mdss_vreg
+#define dss_module_power	mdss_module_power
+#define msm_dss_get_clk		msm_mdss_get_clk
+#define msm_dss_put_clk		msm_mdss_put_clk
+#define msm_dss_clk_set_rate	msm_mdss_clk_set_rate
+#define msm_dss_enable_clk	msm_mdss_enable_clk
+#define msm_dss_config_vreg	msm_mdss_config_vreg
+#define msm_dss_enable_vreg	msm_mdss_enable_vreg
 #endif
 
 #define MDSS_PLL_REG_W(base, offset, data)	\
