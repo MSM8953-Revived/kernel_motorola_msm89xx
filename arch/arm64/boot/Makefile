@@ -31,7 +31,11 @@ DTB_LIST := $(addsuffix .dtb,$(DTB_NAMES))
 else
 DTB_LIST := $(dtb-y)
 endif
+ifeq ($(CONFIG_MACH_MOTOROLA_CHANNEL),y)
+DTB_OBJS := $(obj)/dts/vendor/qcom/channel/sdm632-channel-base.dtb
+else
 DTB_OBJS := $(shell find $(obj)/dts/ -name \*.dtb)
+endif
 
 # Add RTIC DTB to the DTB list if RTIC MPGen is enabled
 # Note, we keep this for compatibility with
