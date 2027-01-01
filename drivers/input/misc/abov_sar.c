@@ -849,29 +849,6 @@ static struct class capsense_class = {
 	.owner			= THIS_MODULE,
 };
 
-static void ps_notify_callback_work(struct work_struct *work)
-{
-	pabovXX_t this = container_of(work, abovXX_t, ps_notify_work);
-	pabov_t pDevice = NULL;
-	struct input_dev *input_top = NULL;
-	struct input_dev *input_bottom = NULL;
-	int ret = 0;
-
-	pDevice = this->pDevice;
-	input_top = pDevice->pbuttonInformation->input_top;
-	input_bottom = pDevice->pbuttonInformation->input_bottom;
-
-	LOG_INFO("Usb insert,going to force calibrate\n");
-	ret = write_register(this, ABOV_RECALI_REG, 0x01);
-	if (ret < 0)
-		LOG_DBG(" Usb insert,calibrate cap sensor failed\n");
-
-	input_report_abs(input_top, ABS_DISTANCE, 0);
-	input_sync(input_top);
-	input_report_abs(input_bottom, ABS_DISTANCE, 0);
-	input_sync(input_bottom);
-}
-
 static int ps_get_state(struct power_supply *psy, bool *present)
 {
 	union power_supply_propval pval = { 0 };
@@ -889,35 +866,52 @@ static int ps_get_state(struct power_supply *psy, bool *present)
 	return 0;
 }
 
+static void ps_notify_callback_work(struct work_struct *work)
+{
+	pabovXX_t this = container_of(work, abovXX_t, ps_notify_work);
+	pabov_t pDevice = NULL;
+	struct input_dev *input_top = NULL;
+	struct input_dev *input_bottom = NULL;
+	int ret = 0;
+	struct power_supply *psy;
+	bool present;
+
+	pDevice = this->pDevice;
+	input_top = pDevice->pbuttonInformation->input_top;
+	input_bottom = pDevice->pbuttonInformation->input_bottom;
+
+	psy = power_supply_get_by_name("usb");
+	if (!psy)
+		return;
+	ret = ps_get_state(psy, &present);
+	power_supply_put(psy);
+	if (ret || this->ps_is_present == present)
+		return;
+	this->ps_is_present = present;
+
+	LOG_INFO("Usb insert,going to force calibrate\n");
+	ret = write_register(this, ABOV_RECALI_REG, 0x01);
+	if (ret < 0)
+		LOG_DBG(" Usb insert,calibrate cap sensor failed\n");
+
+	input_report_abs(input_top, ABS_DISTANCE, 0);
+	input_sync(input_top);
+	input_report_abs(input_bottom, ABS_DISTANCE, 0);
+	input_sync(input_bottom);
+}
+
+
 static int ps_notify_callback(struct notifier_block *self,
 		unsigned long event, void *p)
 {
 	pabovXX_t this = container_of(self, abovXX_t, ps_notif);
 	struct power_supply *psy = p;
-	bool present;
-	int retval;
 
 	if (event == PSY_EVENT_PROP_CHANGED && psy && psy->desc &&
-			psy->desc->get_property && psy->desc->name &&
-			!strncmp(psy->desc->name, "usb", sizeof("usb"))) {
-		LOG_INFO("ps notification: event = %lu\n", event);
-		retval = ps_get_state(psy, &present);
-		if (retval) {
-			LOG_DBG("psy get property failed\n");
-			return retval;
-		}
-
-		if (event == PSY_EVENT_PROP_CHANGED) {
-			if (this->ps_is_present == present) {
-				LOG_INFO("ps present state not change\n");
-				return 0;
-			}
-		}
-		this->ps_is_present = present;
+			psy->desc->name && !strcmp(psy->desc->name, "usb"))
 		schedule_work(&this->ps_notify_work);
-	}
 
-	return 0;
+	return NOTIFY_OK;
 }
 
 static char *toString(u8 *buffer, int len)
@@ -943,7 +937,7 @@ static char *toString(u8 *buffer, int len)
 
 static int _i2c_adapter_block_write(struct i2c_client *client, u8 *data, u8 len, int outData)
 {
-	u8 buffer[C_I2C_FIFO_SIZE];
+	u8 *buffer;
 	u8 left = len;
 	u8 offset = 0;
 	u8 retry = 0;
@@ -951,7 +945,6 @@ static int _i2c_adapter_block_write(struct i2c_client *client, u8 *data, u8 len,
 	struct i2c_msg msg = {
 		.addr = client->addr & I2C_MASK_FLAG,
 		.flags = 0,
-		.buf = buffer,
 	};
 
 	if (data == NULL || len < 1) {
@@ -959,15 +952,20 @@ static int _i2c_adapter_block_write(struct i2c_client *client, u8 *data, u8 len,
 		return -EINVAL;
 	}
 
+	buffer = kmalloc(C_I2C_FIFO_SIZE, GFP_KERNEL);
+	if (!buffer)
+		return -ENOMEM;
+	msg.buf = buffer;
+
 	while (left > 0) {
 		retry = 0;
 		if (left >= C_I2C_FIFO_SIZE) {
-			msg.buf = &data[offset];
+			memcpy(buffer, &data[offset], min_t(u8, left, C_I2C_FIFO_SIZE));
 			msg.len = C_I2C_FIFO_SIZE;
 			left -= C_I2C_FIFO_SIZE;
 			offset += C_I2C_FIFO_SIZE;
 		} else {
-			msg.buf = &data[offset];
+			memcpy(buffer, &data[offset], min_t(u8, left, C_I2C_FIFO_SIZE));
 			msg.len = left;
 			left = 0;
 		}
@@ -979,10 +977,12 @@ static int _i2c_adapter_block_write(struct i2c_client *client, u8 *data, u8 len,
 					LOG_ERR("OUT : fail - addr:%#x len:%d data:%s\n", client->addr, msg.len, toString(msg.buf, msg.len));
 				else
 					LOG_ERR("OUT : fail - addr:%#x len:%d \n", client->addr, msg.len);
+				kfree(buffer);
 				return -EIO;
 			}
 		}
 	}
+	kfree(buffer);
 	return 0;
 }
 
@@ -1287,8 +1287,11 @@ static int abov_fw_update(bool force)
 	const struct firmware *fw = NULL;
 	char fw_name[32] = {0};
 
-	strlcpy(fw_name, this->board->fw_name, NAME_MAX);
-	strlcat(fw_name, ".BIN", NAME_MAX);
+	if (!this->board->fw_name) {
+		LOG_INFO("No firmware name in device tree, skipping update\n");
+		return 0;
+	}
+	snprintf(fw_name, sizeof(fw_name), "%s.BIN", this->board->fw_name);
 	rc = request_firmware(&fw, fw_name, this->pdev);
 	if (rc < 0) {
 		LOG_INFO("Request firmware failed - %s (%d)\n",
@@ -1299,6 +1302,12 @@ static int abov_fw_update(bool force)
 	if (force == false) {
 		read_register(this, ABOV_VERSION_REG, &fw_version);
 		read_register(this, ABOV_MODELNO_REG, &fw_modelno);
+	}
+
+	/* 32 byte header followed by the image */
+	if (fw->size <= 32) {
+		rc = -EINVAL;
+		goto rel_fw;
 	}
 
 	fw_file_modeno = fw->data[1];
@@ -1456,7 +1465,7 @@ static int abov_probe(struct i2c_client *client, const struct i2c_device_id *id)
 
 	LOG_INFO("abov_probe()\n");
 
-	pplatData = kzalloc(sizeof(pplatData), GFP_KERNEL);
+	pplatData = kzalloc(sizeof(*pplatData), GFP_KERNEL);
 	if (!pplatData) {
 		LOG_DBG("platform data is required!\n");
 		return -EINVAL;
@@ -1497,7 +1506,7 @@ static int abov_probe(struct i2c_client *client, const struct i2c_device_id *id)
 				regulator_is_enabled(pplatData->cap_svdd) ?
 				"on" : "off");
 	} else {
-		ret = PTR_ERR(pplatData->cap_vdd);
+		ret = PTR_ERR(pplatData->cap_svdd);
 		if (ret == -EPROBE_DEFER)
 			goto err_svdd_error;
 	}
@@ -1687,6 +1696,7 @@ static int abov_probe(struct i2c_client *client, const struct i2c_device_id *id)
 		mEnabled = 0;
 
 		INIT_WORK(&this->ps_notify_work, ps_notify_callback_work);
+		INIT_WORK(&this->fw_update_work.worker, capsense_update_work);
 		this->ps_notif.notifier_call = ps_notify_callback;
 		ret = power_supply_reg_notifier(&this->ps_notif);
 		if (ret) {
@@ -1697,19 +1707,14 @@ static int abov_probe(struct i2c_client *client, const struct i2c_device_id *id)
 
 		psy = power_supply_get_by_name("usb");
 		if (psy) {
-			ret = ps_get_state(psy, &this->ps_is_present);
-			if (ret) {
-				LOG_DBG(
-					"psy get property failed rc=%d\n",
-					ret);
-				goto free_ps_notifier;
-			}
+			if (ps_get_state(psy, &this->ps_is_present))
+				this->ps_is_present = false;
+			power_supply_put(psy);
 		}
 
 		this->loading_fw = false;
 		fw_dl_status = 1;
 		this->fw_update_work.force_update = isForceUpdate;
-		INIT_WORK(&this->fw_update_work.worker, capsense_update_work);
 		schedule_work(&this->fw_update_work.worker);
 
 		return  0;
@@ -1719,7 +1724,7 @@ static int abov_probe(struct i2c_client *client, const struct i2c_device_id *id)
 
 free_ps_notifier:
 	LOG_DBG("%s unregister bottom classdev and ps_notif.\n", __func__);
-	power_supply_unreg_notifier(&this->ps_notif);
+	free_irq(this->irq, this);
 	sensors_classdev_unregister(&sensors_capsensor_bottom_cdev);
 
 err_bottom_classdev:
@@ -1747,6 +1752,7 @@ err_top_register:
 	input_free_device(input_top);
 
 err_top_alloc:
+	sysfs_remove_group(&client->dev.kobj, &abov_attr_group);
 	LOG_DBG("%s input free pDevice.\n", __func__);
 	kfree(this->pDevice);
 
@@ -1755,14 +1761,20 @@ err_pDevice:
 	kfree(this);
 
 err_this_device:
+	client->dev.platform_data = NULL;
+	abov_sar_ptr = NULL;
 	LOG_DBG("%s device this defer.\n", __func__);
-	regulator_disable(pplatData->cap_svdd);
-	regulator_put(pplatData->cap_svdd);
+	if (pplatData->cap_svdd_en) {
+		regulator_disable(pplatData->cap_svdd);
+		regulator_put(pplatData->cap_svdd);
+	}
 
 err_svdd_error:
 	LOG_DBG("%s svdd defer.\n", __func__);
-	regulator_disable(pplatData->cap_vdd);
-	regulator_put(pplatData->cap_vdd);
+	if (pplatData->cap_vdd_en) {
+		regulator_disable(pplatData->cap_vdd);
+		regulator_put(pplatData->cap_vdd);
+	}
 
 err_vdd_defer:
 	LOG_DBG("%s free pplatData.\n", __func__);
@@ -1775,43 +1787,48 @@ err_vdd_defer:
  * fn static int abov_remove(struct i2c_client *client)
  * brief Called when device is to be removed
  * param client Pointer to i2c_client struct
- * return Value from abovXX_sar_remove()
  */
 static int abov_remove(struct i2c_client *client)
 {
-	pabov_platform_data_t pplatData = 0;
-	pabov_t pDevice = 0;
 	pabovXX_t this = i2c_get_clientdata(client);
+	pabov_platform_data_t pplatData = client->dev.platform_data;
+	pabov_t pDevice;
 
+	if (!this || !this->pDevice)
+		return -ENODEV;
 	pDevice = this->pDevice;
-	if (this && pDevice) {
-#ifdef USE_SENSORS_CLASS
-		sensors_classdev_unregister(&sensors_capsensor_top_cdev);
-		sensors_classdev_unregister(&sensors_capsensor_bottom_cdev);
-#endif
-		input_unregister_device(pDevice->pbuttonInformation->input_top);
-		input_unregister_device(pDevice->pbuttonInformation->input_bottom);
 
-		if (this->board->cap_svdd_en) {
-			regulator_disable(this->board->cap_svdd);
-			regulator_put(this->board->cap_svdd);
-		}
-
-		if (this->board->cap_vdd_en) {
-			regulator_disable(this->board->cap_vdd);
-			regulator_put(this->board->cap_vdd);
-		}
+	class_unregister(&capsense_class);
 #ifdef USE_SENSORS_CLASS
-		sensors_classdev_unregister(&sensors_capsensor_top_cdev);
-		sensors_classdev_unregister(&sensors_capsensor_bottom_cdev);
+	sensors_classdev_unregister(&sensors_capsensor_top_cdev);
+	sensors_classdev_unregister(&sensors_capsensor_bottom_cdev);
 #endif
-		sysfs_remove_group(&client->dev.kobj, &abov_attr_group);
-		pplatData = client->dev.platform_data;
-		if (pplatData && pplatData->exit_platform_hw)
+	sysfs_remove_group(&client->dev.kobj, &abov_attr_group);
+	power_supply_unreg_notifier(&this->ps_notif);
+	cancel_work_sync(&this->ps_notify_work);
+	cancel_work_sync(&this->fw_update_work.worker);
+	abovXX_sar_remove(this);
+	abov_sar_ptr = NULL;
+
+	input_unregister_device(pDevice->pbuttonInformation->input_top);
+	input_unregister_device(pDevice->pbuttonInformation->input_bottom);
+	kfree(pDevice);
+
+	if (pplatData) {
+		if (pplatData->exit_platform_hw)
 			pplatData->exit_platform_hw();
-		kfree(this->pDevice);
+		if (pplatData->cap_svdd_en) {
+			regulator_disable(pplatData->cap_svdd);
+			regulator_put(pplatData->cap_svdd);
+		}
+		if (pplatData->cap_vdd_en) {
+			regulator_disable(pplatData->cap_vdd);
+			regulator_put(pplatData->cap_vdd);
+		}
+		client->dev.platform_data = NULL;
+		kfree(pplatData);
 	}
-	return abovXX_sar_remove(this);
+	return 0;
 }
 #if defined(USE_KERNEL_SUSPEND)
 /*====================================================*/
