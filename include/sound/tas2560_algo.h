@@ -113,15 +113,12 @@ struct afe_tas2560_algo_params_t {
 } __packed;
 
 struct afe_tas2560_algo_set_config_t {
-	struct apr_hdr hdr;
 	struct afe_port_cmd_set_param_v2 param;
 	struct afe_port_param_data_v2 data;
 } __packed;
 
 struct afe_tas2560_algo_get_config_t {
-	struct apr_hdr hdr;
 	struct afe_port_cmd_get_param_v2 param;
-	struct afe_port_param_data_v2 data;
 } __packed;
 
 int tas2560_algo_routing_init(struct snd_soc_pcm_runtime *rtd);

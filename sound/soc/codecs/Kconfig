@@ -959,6 +959,23 @@ config SND_SOC_TAS2552
 	tristate "Texas Instruments TAS2552 Mono Audio amplifier"
 	depends on I2C
 
+config SND_SOC_TAS2560
+	bool "Texas Instruments TAS2560 Smart Amplifier"
+	depends on I2C
+	select REGMAP_I2C
+	select TAS2560_CODEC
+	select TAS2560_MISC
+	select TAS2560_REGMAP
+
+config TAS2560_CODEC
+	bool
+
+config TAS2560_MISC
+	bool
+
+config TAS2560_REGMAP
+	bool
+
 config SND_SOC_TAS5086
 	tristate "Texas Instruments TAS5086 speaker amplifier"
 	depends on I2C

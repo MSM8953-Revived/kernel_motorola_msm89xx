@@ -540,6 +540,7 @@ static int tas2560_i2c_probe(struct i2c_client *client,
 		gpio_direction_input(pTAS2560->mnIRQGPIO);
 		pTAS2560->mnIRQ = gpio_to_irq(pTAS2560->mnIRQGPIO);
 		dev_dbg(pTAS2560->dev, "irq = %d\n", pTAS2560->mnIRQ);
+		INIT_DELAYED_WORK(&pTAS2560->irq_work, irq_work_routine);
 		nResult = request_threaded_irq(pTAS2560->mnIRQ, tas2560_irq_handler,
 					NULL, IRQF_TRIGGER_HIGH | IRQF_ONESHOT,
 					client->name, pTAS2560);
@@ -549,7 +550,6 @@ static int tas2560_i2c_probe(struct i2c_client *client,
 			goto free_gpio;
 		}
 		disable_irq_nosync(pTAS2560->mnIRQ);
-		INIT_DELAYED_WORK(&pTAS2560->irq_work, irq_work_routine);
 	}
 
 	pTAS2560->read = tas2560_dev_read;

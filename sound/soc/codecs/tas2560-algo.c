@@ -99,27 +99,27 @@ static int tas2560_algo_afe_set_param(uint32_t param_id, uint32_t module_id,
 			__func__);
 
 	/* Set header section */
-	config->hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
+	config->param.apr_hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
 						APR_HDR_LEN(APR_HDR_SIZE),
 						APR_PKT_VER);
-	config->hdr.pkt_size = size;
-	config->hdr.src_svc = APR_SVC_AFE;
-	config->hdr.src_domain = APR_DOMAIN_APPS;
-	config->hdr.src_port = 0;
-	config->hdr.dest_svc = APR_SVC_AFE;
-	config->hdr.dest_domain = APR_DOMAIN_ADSP;
-	config->hdr.dest_port = 0;
-	config->hdr.token = index;
-	config->hdr.opcode = AFE_PORT_CMD_SET_PARAM_V2;
+	config->param.apr_hdr.pkt_size = size;
+	config->param.apr_hdr.src_svc = APR_SVC_AFE;
+	config->param.apr_hdr.src_domain = APR_DOMAIN_APPS;
+	config->param.apr_hdr.src_port = 0;
+	config->param.apr_hdr.dest_svc = APR_SVC_AFE;
+	config->param.apr_hdr.dest_domain = APR_DOMAIN_ADSP;
+	config->param.apr_hdr.dest_port = 0;
+	config->param.apr_hdr.token = index;
+	config->param.apr_hdr.opcode = AFE_PORT_CMD_SET_PARAM_V2;
 
 	/* Set param section */
 	config->param.port_id = port_id;
 	config->param.payload_size =
 		sizeof(struct afe_port_param_data_v2) +
 		sizeof(struct afe_tas2560_algo_params_t);
-	config->param.payload_address_lsw = 0;
-	config->param.payload_address_msw = 0;
-	config->param.mem_map_handle = 0;
+	config->param.mem_hdr.data_payload_addr_lsw = 0;
+	config->param.mem_hdr.data_payload_addr_msw = 0;
+	config->param.mem_hdr.mem_map_handle = 0;
 
 	/* Set data section */
 	config->data.module_id = module_id;
@@ -168,38 +168,38 @@ static int tas2560_algo_afe_get_param(uint32_t param_id, uint32_t module_id)
 	}
 
 	/* Set header section */
-	config->hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
+	config->param.apr_hdr.hdr_field = APR_HDR_FIELD(APR_MSG_TYPE_SEQ_CMD,
 						APR_HDR_LEN(APR_HDR_SIZE),
 						APR_PKT_VER);
-	config->hdr.pkt_size = size;
-	config->hdr.src_svc = APR_SVC_AFE;
-	config->hdr.src_domain = APR_DOMAIN_APPS;
-	config->hdr.src_port = 0;
-	config->hdr.dest_svc = APR_SVC_AFE;
-	config->hdr.dest_domain = APR_DOMAIN_ADSP;
-	config->hdr.dest_port = 0;
-	config->hdr.token = index;
-	config->hdr.opcode = AFE_PORT_CMD_GET_PARAM_V2;
+	config->param.apr_hdr.pkt_size = size;
+	config->param.apr_hdr.src_svc = APR_SVC_AFE;
+	config->param.apr_hdr.src_domain = APR_DOMAIN_APPS;
+	config->param.apr_hdr.src_port = 0;
+	config->param.apr_hdr.dest_svc = APR_SVC_AFE;
+	config->param.apr_hdr.dest_domain = APR_DOMAIN_ADSP;
+	config->param.apr_hdr.dest_port = 0;
+	config->param.apr_hdr.token = index;
+	config->param.apr_hdr.opcode = AFE_PORT_CMD_GET_PARAM_V2;
 
 	/* Set param section */
 	config->param.port_id = port_id;
 	config->param.payload_size =
 		sizeof(struct afe_port_param_data_v2);
-	config->param.payload_address_lsw = 0;
-	config->param.payload_address_msw = 0;
-	config->param.mem_map_handle = 0;
+	config->param.mem_hdr.data_payload_addr_lsw = 0;
+	config->param.mem_hdr.data_payload_addr_msw = 0;
+	config->param.mem_hdr.mem_map_handle = 0;
 	config->param.module_id = module_id;
 	config->param.param_id = param_id;
 
 	/* Set data section */
-	config->data.module_id = module_id;
-	config->data.param_id = param_id;
-	config->data.reserved = 0;
+	config->param.param_hdr.module_id = module_id;
+	config->param.param_hdr.param_id = param_id;
+	config->param.param_hdr.reserved = 0;
 
 	/* payload and param size section */
 	config->param.payload_size +=
 		sizeof(struct afe_tas2560_algo_params_t);
-	config->data.param_size =
+	config->param.param_hdr.param_size =
 		sizeof(struct afe_tas2560_algo_params_t);
 
 	result = tas2560_algo_afe_apr_send_pkt(config, index);
@@ -754,12 +754,13 @@ const struct snd_kcontrol_new tas2560_algo_filter_mixer_controls[] = {
 
 int tas2560_algo_routing_init(struct snd_soc_pcm_runtime *rtd)
 {
-	struct snd_soc_codec *codec = rtd->codec;
+	struct snd_soc_component *component = rtd->codec_dai->component;
 
 	/* add the codec controls here */
 	mutex_init(&routing_lock);
 
-	snd_soc_add_codec_controls(codec, tas2560_algo_filter_mixer_controls,
+	snd_soc_add_component_controls(component,
+		tas2560_algo_filter_mixer_controls,
 		ARRAY_SIZE(tas2560_algo_filter_mixer_controls));
 
 	return 0;
