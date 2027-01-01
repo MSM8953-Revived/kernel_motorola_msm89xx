@@ -34,11 +34,16 @@
 
 #define BOOT_UPDATE_ABOV_FIRMWARE 1
 
-#include <asm/segment.h>
 #include <asm/uaccess.h>
 #include <asm/atomic.h>
 #include <linux/async.h>
 #include <linux/firmware.h>
+
+#ifndef CLASS_ATTR
+#define CLASS_ATTR(_name, _mode, _show, _store) \
+	static struct class_attribute class_attr_##_name = \
+		__ATTR(_name, _mode, _show, _store)
+#endif
 #define SLEEP(x)	mdelay(x)
 
 #define C_I2C_FIFO_SIZE 8
@@ -875,11 +880,11 @@ static int ps_get_state(struct power_supply *psy, bool *present)
 	retval = power_supply_get_property(psy, POWER_SUPPLY_PROP_PRESENT,
 			&pval);
 	if (retval) {
-		LOG_DBG("%s psy get property failed\n", psy->name);
+		LOG_DBG("%s psy get property failed\n", psy->desc->name);
 		return retval;
 	}
 	*present = (pval.intval) ? true : false;
-	LOG_INFO("%s is %s\n", psy->name,
+	LOG_INFO("%s is %s\n", psy->desc->name,
 			(*present) ? "present" : "not present");
 	return 0;
 }
@@ -892,9 +897,9 @@ static int ps_notify_callback(struct notifier_block *self,
 	bool present;
 	int retval;
 
-	if ((event == PSY_EVENT_PROP_ADDED || event == PSY_EVENT_PROP_CHANGED)
-			&& psy && psy->get_property && psy->name &&
-			!strncmp(psy->name, "usb", sizeof("usb"))) {
+	if (event == PSY_EVENT_PROP_CHANGED && psy && psy->desc &&
+			psy->desc->get_property && psy->desc->name &&
+			!strncmp(psy->desc->name, "usb", sizeof("usb"))) {
 		LOG_INFO("ps notification: event = %lu\n", event);
 		retval = ps_get_state(psy, &present);
 		if (retval) {
@@ -1811,21 +1816,27 @@ static int abov_remove(struct i2c_client *client)
 #if defined(USE_KERNEL_SUSPEND)
 /*====================================================*/
 /***** Kernel Suspend *****/
-static int abov_suspend(struct i2c_client *client, pm_message_t mesg)
+static int abov_suspend(struct device *dev)
 {
+	struct i2c_client *client = to_i2c_client(dev);
 	pabovXX_t this = i2c_get_clientdata(client);
 
 	abovXX_suspend(this);
 	return 0;
 }
 /***** Kernel Resume *****/
-static int abov_resume(struct i2c_client *client)
+static int abov_resume(struct device *dev)
 {
+	struct i2c_client *client = to_i2c_client(dev);
 	pabovXX_t this = i2c_get_clientdata(client);
 
 	abovXX_resume(this);
 	return 0;
 }
+static const struct dev_pm_ops abov_pm_ops = {
+	.suspend = abov_suspend,
+	.resume = abov_resume,
+};
 /*====================================================*/
 #endif
 
@@ -1846,15 +1857,14 @@ MODULE_DEVICE_TABLE(i2c, abov_idtable);
 static struct i2c_driver abov_driver = {
 	.driver = {
 		.owner  = THIS_MODULE,
-		.name   = DRIVER_NAME
+		.name   = DRIVER_NAME,
+#if defined(USE_KERNEL_SUSPEND)
+		.pm = &abov_pm_ops,
+#endif
 	},
 	.id_table = abov_idtable,
 	.probe	  = abov_probe,
 	.remove	  = abov_remove,
-#if defined(USE_KERNEL_SUSPEND)
-	.suspend  = abov_suspend,
-	.resume   = abov_resume,
-#endif
 };
 static int __init abov_init(void)
 {
