@@ -186,21 +186,27 @@ int himax_parse_dt(struct himax_ts_data *ts,
 int himax_bus_read(uint8_t command, uint8_t *data, uint32_t length, uint8_t toRetry)
 {
 	int retry;
+	uint8_t *buf;
 	struct i2c_client *client = private_ts->client;
 	struct i2c_msg msg[] = {
 		{
 			.addr = client->addr,
 			.flags = 0,
 			.len = 1,
-			.buf = &command,
 		},
 		{
 			.addr = client->addr,
 			.flags = I2C_M_RD,
 			.len = length,
-			.buf = data,
 		}
 	};
+	buf = kzalloc(length + 1, GFP_KERNEL);
+	if (!buf)
+		return -ENOMEM;
+	buf[0] = command;
+	msg[0].buf = buf;
+	msg[1].buf = buf + 1;
+
 	mutex_lock(&private_ts->rw_lock);
 
 	for (retry = 0; retry < toRetry; retry++) {
@@ -215,26 +221,33 @@ int himax_bus_read(uint8_t command, uint8_t *data, uint32_t length, uint8_t toRe
 		  __func__, toRetry);
 		i2c_error_count = toRetry;
 		mutex_unlock(&private_ts->rw_lock);
+		kfree(buf);
 		return -EIO;
 	}
 
 	mutex_unlock(&private_ts->rw_lock);
+	memcpy(data, buf + 1, length);
+	kfree(buf);
 	return 0;
 }
 
 int himax_bus_write(uint8_t command, uint8_t *data, uint32_t length, uint8_t toRetry)
 {
 	int retry/*, loop_i*/;
-	uint8_t buf[length + 1];
+	uint8_t *buf;
 	struct i2c_client *client = private_ts->client;
 	struct i2c_msg msg[] = {
 		{
 			.addr = client->addr,
 			.flags = 0,
 			.len = length + 1,
-			.buf = buf,
 		}
 	};
+	buf = kmalloc(length + 1, GFP_KERNEL);
+	if (!buf)
+		return -ENOMEM;
+	msg[0].buf = buf;
+
 	mutex_lock(&private_ts->rw_lock);
 	buf[0] = command;
 	memcpy(buf + 1, data, length);
@@ -251,10 +264,12 @@ int himax_bus_write(uint8_t command, uint8_t *data, uint32_t length, uint8_t toR
 		  __func__, toRetry);
 		i2c_error_count = toRetry;
 		mutex_unlock(&private_ts->rw_lock);
+		kfree(buf);
 		return -EIO;
 	}
 
 	mutex_unlock(&private_ts->rw_lock);
+	kfree(buf);
 	return 0;
 }
 
@@ -266,16 +281,20 @@ int himax_bus_write_command(uint8_t command, uint8_t toRetry)
 int himax_bus_master_write(uint8_t *data, uint32_t length, uint8_t toRetry)
 {
 	int retry/*, loop_i*/;
-	uint8_t buf[length];
+	uint8_t *buf;
 	struct i2c_client *client = private_ts->client;
 	struct i2c_msg msg[] = {
 		{
 			.addr = client->addr,
 			.flags = 0,
 			.len = length,
-			.buf = buf,
 		}
 	};
+	buf = kmalloc(length, GFP_KERNEL);
+	if (!buf)
+		return -ENOMEM;
+	msg[0].buf = buf;
+
 	mutex_lock(&private_ts->rw_lock);
 	memcpy(buf, data, length);
 
@@ -291,10 +310,12 @@ int himax_bus_master_write(uint8_t *data, uint32_t length, uint8_t toRetry)
 		  __func__, toRetry);
 		i2c_error_count = toRetry;
 		mutex_unlock(&private_ts->rw_lock);
+		kfree(buf);
 		return -EIO;
 	}
 
 	mutex_unlock(&private_ts->rw_lock);
+	kfree(buf);
 	return 0;
 }
 
