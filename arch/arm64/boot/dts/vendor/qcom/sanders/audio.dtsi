@@ -1,10 +1,6 @@
 #include "../common/audio.dtsi"
 
 &soc {
-	alsa_to_h2w {
-		compatible = "mmi,alsa-to-h2w";
-	};
-
 	/delete-node/ wsa881x_analog_vi_gpio;
 
 	dummy_vreg: dummy_vreg {
@@ -123,7 +119,6 @@
 			<&afe_loopback_tx>,
 			<&proxy_rx>, <&proxy_tx>;
 	};
-
 };
 
 &i2c_7 {

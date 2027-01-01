@@ -543,12 +543,20 @@ dtb-$(CONFIG_MACH_MOTOROLA_SANDERS) += sanders/msm8953-sanders-p1.dtb
 dtb-$(CONFIG_MACH_MOTOROLA_SANDERS) += sanders/msm8953-sanders-p2.dtb
 dtb-$(CONFIG_MACH_MOTOROLA_SANDERS) += sanders/msm8953-sanders-p3.dtb
 dtb-$(CONFIG_MACH_MOTOROLA_SANDERS) += sanders/msm8953-sanders-p4.dtb
+
 else ifeq ($(CONFIG_MACH_MOTOROLA_DEEN),y)
 # Same padding for the runtime properties of the bootloader
 DTC_FLAGS += -p 1024
 
 dtb-$(CONFIG_MACH_MOTOROLA_DEEN) += deen/msm8953-deen-pvt1.dtb
 dtb-$(CONFIG_MACH_MOTOROLA_DEEN) += deen/msm8953-deen-pvt2.dtb
+
+else ifeq ($(CONFIG_MACH_MOTOROLA_ALJETER),y)
+# Same padding for the runtime properties of the bootloader
+DTC_FLAGS += -p 1024
+
+dtb-$(CONFIG_MACH_MOTOROLA_ALJETER) += aljeter/msm8937-aljeter-p0.dtb
+
 else
 dtb-$(CONFIG_ARCH_MSM8953) += msm8953-cdp.dtb \
 	msm8953-mtp.dtb \

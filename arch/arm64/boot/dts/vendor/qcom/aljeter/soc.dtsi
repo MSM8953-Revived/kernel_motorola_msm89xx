@@ -1,0 +1,23 @@
+#include "../common/soc.dtsi"
+
+&msm_gpu {
+	qcom,disable-wake-on-touch;
+};
+
+&soc {
+
+	qcom,lpm-levels {
+		qcom,use-psci;
+	};
+
+	qcom_tzlog: tz-log@08600720
+	{
+		status = "okay";
+		linux,contiguous-region = <&tzlog_bck_mem>;
+	};
+
+	wdog: qcom,wdt@b017000 {
+		qcom,bark-time = <22000>;
+		linux,contiguous-region = <&wdog_cpuctx_mem>;
+	};
+};

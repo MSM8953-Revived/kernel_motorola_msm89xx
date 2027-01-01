@@ -13,3 +13,9 @@ config MACH_MOTOROLA_DEEN
 	depends on !MACH_MOTOROLA_SANDERS
 	help
 	  Build the device trees of the Motorola One.
+
+config MACH_MOTOROLA_ALJETER
+	bool "Motorola Moto G6 Play (aljeter)"
+	depends on !MACH_MOTOROLA_SANDERS && !MACH_MOTOROLA_DEEN
+	help
+	  Build the device tree of the Moto G6 Play, the MSM8937 variant.
