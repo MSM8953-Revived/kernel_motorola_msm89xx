@@ -13,3 +13,9 @@ config MACH_MOTOROLA_DEEN
 	depends on !MACH_MOTOROLA_SANDERS
 	help
 	  Build the device trees of the Motorola One.
+
+config MACH_MOTOROLA_CHANNEL
+	bool "Motorola Moto G7 Play (channel)"
+	depends on ARCH_SDM632 && !MACH_MOTOROLA_SANDERS && !MACH_MOTOROLA_DEEN
+	help
+	  Build the device tree and overlays of the Motorola Moto G7 Play.
