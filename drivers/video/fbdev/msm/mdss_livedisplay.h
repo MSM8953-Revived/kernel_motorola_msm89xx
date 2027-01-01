@@ -63,6 +63,8 @@ struct mdss_livedisplay_ctx {
 	bool aco_enabled;
 	bool ce_enabled;
 	bool hbm_enabled;
+	/* qcom,mdss-dsi-hbm-type: HBM also drives the WLED to its maximum */
+	bool hbm_max_bl;
 
 	unsigned int link_state;
 

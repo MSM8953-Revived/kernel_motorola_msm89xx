@@ -380,12 +380,20 @@ static ssize_t mdss_livedisplay_set_hbm(struct device *dev,
 	struct fb_info *fbi = dev_get_drvdata(dev);
 	struct msm_fb_data_type *mfd = (struct msm_fb_data_type *)fbi->par;
 	struct mdss_livedisplay_ctx *mlc = get_ctx(mfd);
+	struct mdss_panel_data *pdata = dev_get_platdata(&mfd->pdev->dev);
 
 	sscanf(buf, "%du", &value);
 	if ((value == 0 || value == 1)
 			&& value != mlc->hbm_enabled) {
 		mlc->hbm_enabled = value;
 		mdss_livedisplay_event(mfd, MODE_HIGH_BRIGHTNESS);
+
+		/* Apply or drop the backlight override right away */
+		mutex_lock(&mfd->bl_lock);
+		if (mlc->hbm_max_bl && mdss_fb_is_power_on(mfd) &&
+				mfd->bl_level && pdata && pdata->set_backlight)
+			pdata->set_backlight(pdata, mfd->bl_level_scaled);
+		mutex_unlock(&mfd->bl_lock);
 	}
 
 	return count;
@@ -557,6 +565,9 @@ int mdss_livedisplay_parse_dt(struct device_node *np, struct mdss_panel_info *pi
 			mlc->aco_value = (uint8_t)(tmp & 0xFF);
 		}
 	}
+
+	link_state = of_get_property(np, "qcom,mdss-dsi-hbm-type", NULL);
+	mlc->hbm_max_bl = link_state && !strcmp(link_state, "lcd-dcs-wled");
 
 	mlc->hbm_on_cmds = of_get_property(np,
 			"cm,mdss-livedisplay-hbm-on-cmd", &mlc->hbm_on_cmds_len);

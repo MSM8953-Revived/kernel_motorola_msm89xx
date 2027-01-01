@@ -883,6 +883,12 @@ static void mdss_dsi_panel_bl_ctrl(struct mdss_panel_data *pdata,
 	if ((bl_level < pdata->panel_info.bl_min) && (bl_level != 0))
 		bl_level = pdata->panel_info.bl_min;
 
+	/* As on 3.18, brightness requests are overridden in HBM */
+	if (bl_level && pdata->panel_info.livedisplay &&
+			pdata->panel_info.livedisplay->hbm_max_bl &&
+			pdata->panel_info.livedisplay->hbm_enabled)
+		bl_level = pdata->panel_info.bl_max;
+
 	/* enable the backlight gpio if present */
 	mdss_dsi_bl_gpio_ctrl(pdata, bl_level);
 
