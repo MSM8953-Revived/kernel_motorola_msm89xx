@@ -54,8 +54,13 @@ struct navi_cmd_struct cmd_list;
  *               Don't care properties.
  */
 
+#ifdef CONFIG_MACH_MOTOROLA_ALJETER
+#define ENABLE_SWIPE_UP_DOWN	DISABLE
+#define ENABLE_SWIPE_LEFT_RIGHT	DISABLE
+#else
 #define ENABLE_SWIPE_UP_DOWN	ENABLE
 #define ENABLE_SWIPE_LEFT_RIGHT	ENABLE
+#endif
 #define ENABLE_FINGER_DOWN_UP	DISABLE
 #define KEY_FPS_DOWN   614
 #define KEY_FPS_UP     615
@@ -144,8 +149,13 @@ static unsigned int prev_keycode;
  * @ ENABLE_TRANSLATED_LONG_TOUCH
  *     ENABLE/DISABLE : enable/disable long-touch event.
  */
+#ifdef CONFIG_MACH_MOTOROLA_ALJETER
+#define ENABLE_TRANSLATED_SINGLE_CLICK	ENABLE
+#define ENABLE_TRANSLATED_DOUBLE_CLICK	ENABLE
+#else
 #define ENABLE_TRANSLATED_SINGLE_CLICK	DISABLE
 #define ENABLE_TRANSLATED_DOUBLE_CLICK	DISABLE
+#endif
 #define ENABLE_TRANSLATED_LONG_TOUCH	DISABLE
 
 
