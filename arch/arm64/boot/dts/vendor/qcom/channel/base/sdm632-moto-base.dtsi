@@ -66,9 +66,12 @@
 	/delete-node/ qcom,camera@2;
 };
 
+&mtp_batterydata {
+	/delete-node/ qcom,ascent_3450mah;
+	/delete-node/ qcom,mlp356477_2800mah;
+};
+
 &pmi632_charger {
 	/delete-property/ qcom,sw-jeita-enable;
 	/delete-property/ qcom,step-charging-enable;
-	/delete-property/ qcom,hw-die-temp-mitigation;
-	/delete-property/ qcom,hw-connector-mitigation;
 };

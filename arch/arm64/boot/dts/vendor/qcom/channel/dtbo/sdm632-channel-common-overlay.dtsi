@@ -282,18 +282,14 @@
 };
 
 &pmi632_charger {
-	qcom,iterm-ma = <146>;
+	qcom,chg-term-src = <1>;
+	qcom,chg-term-current-ma = <146>;
 	qcom,fcc-max-ua = <2000000>;
 	qcom,fv-max-uv = <4400000>;
 	qcom,usb-icl-ua = <2000000>;
 	qcom,battery-data = <&mtp_batterydata>;
-	qcom,thermal-mitigation = <2000>,
-				<1600>,
-				<1200>,
-				<1000>,
-				<800>,
-				<500>,
-				<300>;
+	qcom,thermal-mitigation = <2000000 1600000 1200000 1000000
+				   800000 500000 300000>;
 	qcom,mmi-temp-zones = <0 4200 582 0>,
 				<10 4200 1460 582>,
 				<15 0 1460 1460>,
@@ -302,7 +298,7 @@
 	qcom,enable-charging-limit;
 	qcom,upper-limit-capacity = <75>;
 	qcom,lower-limit-capacity = <60>;
-	qcom,mmi-disable-hvdcp;
+	qcom,hvdcp-disable;
 };
 
 &pmi632_rgb {
@@ -311,19 +307,6 @@
 	};
 };
 
-&pmi632_vadc {
-	chan@2a {
-		label = "bat_therm_PU30";
-		reg = <0x2a>;
-		qcom,decimation = <2>;
-		qcom,pre-div-channel-scaling = <0>;
-		qcom,calibration-type = "ratiometric";
-		qcom,scale-function = <22>;
-		qcom,hw-settle-time = <0>;
-		qcom,fast-avg-setup = <0>;
-		qcom,cal-val = <0>;
-	};
-};
 
 &pm8953_vadc {
 	pinctrl-0 = <&chg_therm_default &msm_therm_default>;
