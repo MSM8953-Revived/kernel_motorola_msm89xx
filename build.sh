@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0
-# Build the kernel and a flashable zip for the Moto G5s Plus (sanders) and the
-# Moto G6 Play (aljeter), which take a QCDT dt.img, or the Motorola One (deen),
-# which takes Image.gz-dtb.
+# Build the kernel and a flashable zip. The Moto G5s Plus (sanders), Moto G5 Plus
+# (potter) and Moto G6 Play (aljeter) take a QCDT dt.img; the Motorola One (deen)
+# and Moto G6 (ali) take Image.gz-dtb.
 # Adapted from the build.sh of Sanders-Revived/kernel_motorola_msm8953.
 
 set -euo pipefail
@@ -26,7 +26,7 @@ DTBTOOL_REF="${DTBTOOL_REF:-lineage-18.1}"
 DTBTOOL_DIR="${DTBTOOL_DIR:-$OUT_DIR/host/dtbtool}"
 DTBTOOL_BIN="$OUT_DIR/host/dtbToolLineage"
 
-AK3_REPO="${AK3_REPO:-https://github.com/MSM8953-Revived/AnyKernel3.git}"
+AK3_REPO="${AK3_REPO:-https://github.com/Moto89XX-Revived/AnyKernel3.git}"
 AK3_BRANCH="${AK3_BRANCH:-msm8953}"
 # This kernel only fits the Android 17 ROM, not the 4.9 based ones.
 AK3_SUPPORTED_VERSIONS="${AK3_SUPPORTED_VERSIONS:-17}"
@@ -44,10 +44,12 @@ die() {
 
 usage() {
     cat <<EOF
-Usage: ./build.sh [sanders|deen|aljeter] [options]
+Usage: ./build.sh [sanders|potter|deen|ali|aljeter] [options]
 
   sanders       Moto G5s Plus (default)
+  potter        Moto G5 Plus
   deen          Motorola One
+  ali           Moto G6
   aljeter       Moto G6 Play
   -bakasu       Build with BakaSU
   -susfs        Build with BakaSU and SUSFS
@@ -62,7 +64,7 @@ EOF
 
 for arg in "$@"; do
     case "$arg" in
-        sanders|deen|aljeter) DEVICE="$arg" ;;
+        sanders|potter|deen|ali|aljeter) DEVICE="$arg" ;;
         --clean|-c) CLEAN=1 ;;
         --no-zip) PACKAGE=0 ;;
         -bakasu|--bakasu) BAKASU=1 ;;
@@ -76,13 +78,17 @@ done
 case "$DEVICE" in
     sanders)
         IMAGE=Image.gz
-        QCDT_DTBS=(sanders/msm8953-sanders-p{1..4}.dtb)
+        QCDT_DTBS=(motorola/msm8953-sanders-p{1..4}.dtb)
+        ;;
+    potter)
+        IMAGE=Image.gz
+        QCDT_DTBS=(motorola/msm8953-potter-p3a.dtb)
         ;;
     aljeter)
         IMAGE=Image.gz
-        QCDT_DTBS=(aljeter/msm8937-aljeter-p0.dtb)
+        QCDT_DTBS=(motorola/msm8937-aljeter-p0.dtb)
         ;;
-    deen) IMAGE=Image.gz-dtb ;;
+    deen|ali) IMAGE=Image.gz-dtb ;;
     *) die "Unknown device: $DEVICE" ;;
 esac
 DEFCONFIG="vendor/${DEVICE}_defconfig"
@@ -135,7 +141,7 @@ fi
 kernel_make "$IMAGE" dtbs
 [[ -s "$KERNEL_IMG" ]] || die "$IMAGE was not generated"
 
-# deen boots the DTBs appended to the image, the others take a dt.img.
+# deen and ali boot the DTBs appended to the image, the others take a dt.img.
 if [[ "$IMAGE" == Image.gz ]]; then
     if [[ ! -f "$DTBTOOL_DIR/dtbtool.c" ]]; then
         printf '[*] Cloning dtbToolLineage\n'
