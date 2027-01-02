@@ -39,6 +39,9 @@
 	/delete-node/ wsa881x_analog_reset_pctrl;
 	/delete-node/ msm_cdc_pinctrl@67;
 	/delete-node/ qcom,camera-flash;
+	restart@4ab000 {
+		qcom,force-warm-reboot;
+	};
 	qcom,msm-dai-tdm-pri-rx {
 		status = "disabled";
 	};
