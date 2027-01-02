@@ -244,3 +244,14 @@
 	};
 };
 #endif
+
+/* owned by TrustZone (fingerprint SPI, 96-99, among them): any access aborts */
+#if defined(DEVICE_SANDERS)
+&tlmm {
+	gpio-reserved-ranges = <96 4>;
+};
+#elif defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+&tlmm {
+	gpio-reserved-ranges = <96 4>, <111 1>, <126 1>;
+};
+#endif

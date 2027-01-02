@@ -1,0 +1,286 @@
+/* Copyright (c) 2018, Motorola Mobility Inc. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+&pmic_analog_codec {
+	status = "disabled";
+};
+
+/*
+ * ali has no internal codec card. Its pinctrl users would also claim pins of
+ * the CS47L35 reset (GPIO68) and of the CS35L35 interrupt (GPIO63).
+ */
+/delete-node/ &int_codec;
+/delete-node/ &cdc_comp_gpios;
+/delete-node/ &cdc_pri_mi2s_gpios;
+/delete-node/ &cdc_quin_mi2s_gpios;
+
+&slim_msm {
+	status = "okay";
+	/delete-node/ tasha_codec;
+
+	madera-codec {
+		compatible = "cirrus,madera-slim-audio";
+		elemental-addr = [00 00 60 63 FA 01];
+	};
+};
+
+&soc {
+	spi_7: spi@7af7000 { /* BLSP2 QUP3 */
+		status = "ok";
+		compatible = "qcom,spi-qup-v2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg-names = "spi_physical", "spi_bam_physical";
+		reg = <0x07af7000 0x600>,
+		<0x07ac4000 0x1f000>;
+		interrupt-names = "spi_irq", "spi_bam_irq";
+		interrupts = <0 301 IRQ_TYPE_LEVEL_HIGH>,
+				<0 239 IRQ_TYPE_LEVEL_HIGH>;
+		spi-max-frequency = <50000000>;
+
+		qcom,infinite-mode = <0>;
+		qcom,use-bam;
+		qcom,ver-reg-exists;
+		qcom,bam-consumer-pipe-index = <8>;
+		qcom,bam-producer-pipe-index = <9>;
+		qcom,master-id = <84>;
+		qcom,use-pinctrl;
+		pinctrl-names = "spi_default", "spi_sleep";
+		pinctrl-0 = <&spi_7_active &spi7_cs0_active>;
+		pinctrl-1 = <&spi_7_sleep &spi7_cs0_sleep>;
+
+		clock-names = "iface_clk", "core_clk";
+		clocks = <&clock_gcc clk_gcc_blsp2_ahb_clk>,
+			<&clock_gcc clk_gcc_blsp2_qup3_spi_apps_clk>;
+
+		cs47l35: cs47l35@0 {
+			compatible = "cirrus,cs47l35";
+			spi-max-frequency = <26000000>;
+			reg = <0x0>;
+			interrupt-parent = <&tlmm>;
+			interrupts = <46 IRQ_TYPE_LEVEL_LOW>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+			reset-gpios = <&tlmm 68 0>;
+			pinctrl-names = "default";
+			/*
+			 * The codec's own pin configuration is applied by its
+			 * pinctrl child once the chip is up.
+			 */
+			pinctrl-0 = <&marley_irq_default &marley_reset_default
+					&cs47l35_defaults>;
+
+			AVDD-supply = <&pm8953_l6>;
+			DBVDD1-supply = <&pm8953_l6>;
+			DBVDD2-supply = <&pm8953_l6>;
+			CPVDD-supply = <&pm8953_l6>;
+			CPVDD1-supply = <&pm8953_l6>;
+			CPVDD2-supply = <&pm8953_l6>;
+			DCVDD-supply = <&pm8953_l6>;
+			SPKVDD-supply = <&dummy_vreg>;
+
+			gpio-controller;
+			#gpio-cells = <2>;
+
+			cirrus,inmode = <
+				0 0 0 0
+				0 0 0 0
+			>;
+
+			/* MICBIAS1/2 generators, each with an A and a B output */
+			MICBIAS1 {
+				regulator-min-microvolt = <2600000>;
+				regulator-max-microvolt = <2600000>;
+				regulator-soft-start;
+				cirrus,ext-cap;
+			};
+
+			MICBIAS2 {
+				regulator-min-microvolt = <2600000>;
+				regulator-max-microvolt = <2600000>;
+				regulator-soft-start;
+				cirrus,ext-cap;
+			};
+
+			MICBIAS1A {
+				regulator-active-discharge = <1>;
+			};
+
+			MICBIAS1B {
+				regulator-active-discharge = <1>;
+			};
+
+			MICBIAS2A {
+				regulator-active-discharge = <1>;
+			};
+
+			MICBIAS2B {
+				regulator-active-discharge = <1>;
+			};
+
+			cs47l35_defaults: cs47l35-defaults {
+				aif1 {
+					groups = "aif1";
+					function = "aif1";
+					bias-bus-hold;
+				};
+
+				aif2 {
+					groups = "aif2";
+					function = "aif2";
+					bias-bus-hold;
+				};
+
+				mif1 {
+					groups = "mif1";
+					function = "mif1";
+					bias-bus-hold;
+				};
+
+				/* 12.288MHz MCLK of the CS35L35 */
+				opclk {
+					groups = "gpio3";
+					function = "opclk";
+					bias-disable;
+					drive-strength = <4>;
+					input-debounce = <0>;
+					output-low;
+				};
+			};
+		};
+	};
+
+	sound-madera {
+		status = "ok";
+		compatible = "qcom,msm8952-audio-slim-codec";
+		qcom,model = "msm8952-madera-snd-card";
+		qcom,msm-mclk-freq = <9600000>;
+		qcom,ext-disp-audio-rx;
+		qcom,wcn-btfm;
+		qcom,cs47l35-cs35l35-intf;
+
+		reg = <0xc051000 0x4>,
+			<0xc051004 0x4>,
+			<0xc055000 0x4>,
+			<0xc052000 0x4>;
+		reg-names = "csr_gp_io_mux_mic_ctl",
+			"csr_gp_io_mux_spkr_ctl",
+			"csr_gp_io_lpaif_pri_pcm_pri_mode_muxsel",
+			"csr_gp_io_mux_quin_ctl";
+
+		asoc-platform = <&pcm0>, <&pcm1>, <&pcm2>, <&voip>, <&voice>,
+				<&loopback>, <&compress>, <&hostless>,
+				<&afe>, <&lsm>, <&routing>, <&cpe>, <&compr>,
+				<&pcm_noirq>, <&cs47l35>;
+		asoc-platform-names = "msm-pcm-dsp.0", "msm-pcm-dsp.1",
+				"msm-pcm-dsp.2", "msm-voip-dsp",
+				"msm-pcm-voice", "msm-pcm-loopback",
+				"msm-compress-dsp", "msm-pcm-hostless",
+				"msm-pcm-afe", "msm-lsm-client",
+				"msm-pcm-routing", "msm-cpe-lsm",
+				"msm-compr-dsp", "msm-pcm-dsp-noirq",
+				"cs47l35-codec";
+
+		/* The machine driver calls the quinary port "mi2s.5" */
+		asoc-cpu = <&dai_pri_auxpcm>,
+				<&dai_mi2s3>, <&dai_mi2s4>,
+				<&sb_0_rx>, <&sb_0_tx>, <&sb_1_rx>, <&sb_1_tx>,
+				<&sb_2_rx>, <&sb_2_tx>, <&sb_3_rx>, <&sb_3_tx>,
+				<&sb_4_rx>, <&sb_4_tx>, <&sb_5_tx>,
+				<&afe_pcm_rx>, <&afe_pcm_tx>,
+				<&afe_proxy_rx>, <&afe_proxy_tx>,
+				<&incall_record_rx>, <&incall_record_tx>,
+				<&incall_music_rx>, <&incall_music_2_rx>,
+				<&sb_5_rx>, <&bt_sco_rx>, <&bt_sco_tx>,
+				<&int_fm_rx>, <&int_fm_tx>, <&sb_6_rx>,
+				<&proxy_rx>, <&proxy_tx>;
+		asoc-cpu-names = "msm-dai-q6-auxpcm.1",
+				"msm-dai-q6-mi2s.3", "msm-dai-q6-mi2s.5",
+				"msm-dai-q6-dev.16384", "msm-dai-q6-dev.16385",
+				"msm-dai-q6-dev.16386", "msm-dai-q6-dev.16387",
+				"msm-dai-q6-dev.16388", "msm-dai-q6-dev.16389",
+				"msm-dai-q6-dev.16390", "msm-dai-q6-dev.16391",
+				"msm-dai-q6-dev.16392", "msm-dai-q6-dev.16393",
+				"msm-dai-q6-dev.16395", "msm-dai-q6-dev.224",
+				"msm-dai-q6-dev.225", "msm-dai-q6-dev.241",
+				"msm-dai-q6-dev.240", "msm-dai-q6-dev.32771",
+				"msm-dai-q6-dev.32772", "msm-dai-q6-dev.32773",
+				"msm-dai-q6-dev.32770", "msm-dai-q6-dev.16394",
+				"msm-dai-q6-dev.12288", "msm-dai-q6-dev.12289",
+				"msm-dai-q6-dev.12292", "msm-dai-q6-dev.12293",
+				"msm-dai-q6-dev.16396",
+				"msm-dai-q6-dev.8194", "msm-dai-q6-dev.8195";
+
+		asoc-codec = <&stub_codec>, <&hdmi_dba>;
+		asoc-codec-names = "msm-stub-codec.1", "msm-hdmi-dba-codec-rx";
+
+		qcom,audio-routing =
+			"IN1ALN", "MICBIAS2A",
+			"IN1ALP", "MICBIAS2A",
+			"IN2RN", "MICBIAS2B",
+			"IN2RP", "MICBIAS2B",
+			"IN2LN", "MICBIAS2A",
+			"IN2LP", "MICBIAS2A",
+			"IN1BRN", "MICBIAS1B",
+			"IN1BRP", "MICBIAS1B";
+	};
+
+	ospl {
+		compatible = "mmi,ospl2xx";
+		status = "ok";
+		mmi,ospl-tune-index = <8 9 10 11>;
+		mmi,ospl-afe-port-id = <16384 16387>;
+		mmi,ospl-left-feedback;
+	};
+
+	qcom,msm-dai-mi2s {
+		dai_mi2s0: qcom,msm-dai-q6-mi2s-prim {
+			status = "disabled";
+		};
+		dai_mi2s1: qcom,msm-dai-q6-mi2s-sec {
+			status = "disabled";
+		};
+		dai_mi2s2: qcom,msm-dai-q6-mi2s-tert {
+			status = "disabled";
+		};
+		dai_mi2s4: qcom,msm-dai-q6-mi2s-quin {
+			qcom,msm-mi2s-rx-lines = <1>;
+			pinctrl-names = "default", "idle";
+			pinctrl-0 = <&pri_tlmm_lines_act>, <&pri_tlmm_ws_act>;
+			pinctrl-1 = <&pri_tlmm_lines_sus>, <&pri_tlmm_ws_sus>;
+		};
+		dai_mi2s5: qcom,msm-dai-q6-mi2s-senary {
+			status = "disabled";
+		};
+	};
+};
+
+&i2c_2 {
+	status = "okay";
+
+	cs35l35@40 {
+		compatible = "cirrus,cs35l35";
+		reg = <0x40>;
+		reset-gpios = <&tlmm 94 0>;
+		irq-gpios = <&tlmm 63 0>;
+		interrupt-parent = <&tlmm>;
+		/* The 4.19 driver takes the interrupt of the i2c client */
+		interrupts = <63 IRQ_TYPE_LEVEL_LOW>;
+		cirrus,amp-gain-zc;
+		cirrus,boost-ind-nanohenry = <1200>;
+
+		VA-supply = <&dummy_vreg>;
+		VP-supply = <&dummy_vreg>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cs35l35_irq_default &cs35l35_reset_default>;
+	};
+};

@@ -1,0 +1,45 @@
+/* Copyright (c) 2016, Motorola Mobility Inc. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+#define POTTER_VIB_VMAX_MV 2600
+
+#if !defined(CONFIG_INPUT_QTI_HAPTICS)
+&pmi_haptic {
+	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
+};
+#else
+&pmi_haptic {
+	compatible = "qcom,pmi8950-haptics";
+	vdd-supply = <&pon_perph_reg>;
+	qcom,actuator-type = "erm";
+	qcom,vmax-mv = <POTTER_VIB_VMAX_MV>;
+	qcom,play-rate-us = <5263>;
+
+	wf_0 {
+		/* CLICK */
+		qcom,effect-id = <0>;
+		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
+		qcom,wf-pattern = [7e 7e 7e];
+		qcom,wf-play-rate-us = <5263>;
+		qcom,wf-brake-pattern = [03 03 00 00];
+	};
+	wf_1 {
+		/* DOUBLE CLICK */
+		qcom,effect-id = <1>;
+		qcom,wf-vmax-mv = <POTTER_VIB_VMAX_MV>;
+		qcom,wf-pattern = [7e 7e 02 02 02 02 02 02];
+		qcom,wf-play-rate-us = <5263>;
+		qcom,wf-brake-pattern = [03 03 00 00];
+		qcom,wf-repeat-count = <2>;
+	};
+};
+#endif

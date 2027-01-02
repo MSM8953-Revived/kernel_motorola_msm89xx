@@ -19,3 +19,15 @@ config MACH_MOTOROLA_ALJETER
 	depends on !MACH_MOTOROLA_SANDERS && !MACH_MOTOROLA_DEEN
 	help
 	  Build the device tree of the Moto G6 Play, the MSM8937 variant.
+
+config MACH_MOTOROLA_POTTER
+	bool "Motorola Moto G5 Plus (potter)"
+	depends on !MACH_MOTOROLA_SANDERS && !MACH_MOTOROLA_DEEN && !MACH_MOTOROLA_ALJETER
+	help
+	  Build the device tree of the Moto G5 Plus.
+
+config MACH_MOTOROLA_ALI
+	bool "Motorola Moto G6 (ali)"
+	depends on !MACH_MOTOROLA_SANDERS && !MACH_MOTOROLA_DEEN && !MACH_MOTOROLA_ALJETER && !MACH_MOTOROLA_POTTER
+	help
+	  Build the device trees of the Moto G6.

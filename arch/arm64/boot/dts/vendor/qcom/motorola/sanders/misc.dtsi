@@ -59,8 +59,3 @@
 	};
 
 };
-
-/* owned by TrustZone (fingerprint SPI): any access aborts */
-&tlmm {
-	gpio-reserved-ranges = <96 4>;
-};
