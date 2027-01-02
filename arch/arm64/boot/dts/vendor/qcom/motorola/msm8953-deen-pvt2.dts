@@ -1,4 +1,4 @@
-/* Copyright (c) 2015, Motorola Mobility Inc. All rights reserved.
+/* Copyright (c) 2018, Motorola Mobility Inc. All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -13,14 +13,13 @@
 /dts-v1/;
 
 
-#include "sanders.dtsi"
+#include "deen/deen.dtsi"
 
 
 / {
-	model = "sanders";
-	compatible = "qcom,msm8953-sanders", "qcom,msm8953-moto",
+	model = "deen";
+	compatible = "qcom,msm8953-deen", "qcom,msm8953-moto",
 			"qcom,msm8953";
 
-	qcom,board-id = <0x4B 0x8200>;
+	qcom,board-id = <0x4D 0xC200>;
 };
-

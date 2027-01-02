@@ -13,7 +13,7 @@
 /dts-v1/;
 
 
-#include "sanders.dtsi"
+#include "sanders/sanders.dtsi"
 
 
 / {
@@ -21,6 +21,6 @@
 	compatible = "qcom,msm8953-sanders", "qcom,msm8953-moto",
 			"qcom,msm8953";
 
-	qcom,board-id = <0x4B 0x8300>,<0x4B 0x83B0>;
+	qcom,board-id = <0x4B 0x8200>;
 };
 

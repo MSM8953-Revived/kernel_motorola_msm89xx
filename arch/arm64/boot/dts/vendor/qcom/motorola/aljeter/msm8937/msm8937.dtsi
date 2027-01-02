@@ -1,0 +1,4 @@
+/* MSM8937/Aljeter platform-specific setup. */
+
+#include "../../../msm8937.dtsi"
+#include "../../../msm8937-pinctrl.dtsi"

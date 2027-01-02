@@ -13,7 +13,7 @@
 /dts-v1/;
 
 
-#include "sanders.dtsi"
+#include "sanders/sanders.dtsi"
 
 
 / {
