@@ -1782,6 +1782,9 @@ static struct freq_tbl ftbl_oxili_gfx3d_clk_src_msm8937[] = {
 	F_SLEW(375000000, P_GPLL3_OUT_MAIN_DIV, 1, 0, 0, 750000000),
 	F_SLEW(400000000, P_GPLL0_OUT_MAIN, 2, 0, 0, FIXED_FREQ_SRC),
 	F_SLEW(450000000, P_GPLL3_OUT_MAIN_DIV, 1, 0, 0, 900000000),
+#ifdef CONFIG_MSM8937_GPU_525MHZ
+	F_SLEW(525000000, P_GPLL3_OUT_MAIN_DIV, 1, 0, 0, 1050000000),
+#endif
 	{ }
 };
 
@@ -4351,6 +4354,9 @@ static void fixup_for_msm8937(struct regmap *regmap)
 	gcc_oxili_gfx3d_clk.clkr.hw.init->rate_max[VDD_NOMINAL] = 375000000;
 	gcc_oxili_gfx3d_clk.clkr.hw.init->rate_max[VDD_NOMINAL_L1] = 400000000;
 	gcc_oxili_gfx3d_clk.clkr.hw.init->rate_max[VDD_HIGH] = 450000000;
+#ifdef CONFIG_MSM8937_GPU_525MHZ
+	gcc_oxili_gfx3d_clk.clkr.hw.init->rate_max[VDD_HIGH] = 525000000;
+#endif
 
 	/* Oxili Ocmem in GX rail: clear OXILI_GMEM_CLAMP_IO */
 	regmap_update_bits(regmap, 0x5B00C, BIT(0), 0);

@@ -299,6 +299,15 @@ config MSM8953_CPU_2208MHZ
 	  of the stock 2016MHz msm8953 maximum, together with the matching
 	  voltage corners. Say 'N' to keep the stock maximum.
 
+config MSM8937_GPU_525MHZ
+	bool "MSM8937: 525MHz Adreno 505 GPU operating point"
+	depends on ARCH_MSM8937
+	default n
+	help
+	  Adds a 525MHz pwrlevel on top of the stock 450MHz msm8937 GPU
+	  table. It runs at the highest stock CX voltage corner and is an
+	  overclock. Say 'N' to keep the stock maximum.
+
 config ARCH_SDM450
 	bool "Enable Support for Qualcomm Technologies Inc. SDM450"
 	depends on ARCH_QCOM

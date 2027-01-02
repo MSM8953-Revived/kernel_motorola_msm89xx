@@ -54,7 +54,11 @@
 		qcom,id = <0>;
 		qcom,chipid = <0x05000500>;
 
+#ifdef CONFIG_MSM8937_GPU_525MHZ
+		qcom,initial-pwrlevel = <3>;
+#else
 		qcom,initial-pwrlevel = <2>;
+#endif
 
 		qcom,idle-timeout = <80>; //msecs
 		qcom,strtstp-sleepwake;
@@ -117,7 +121,11 @@
 		qcom,ca-busy-penalty = <12000>;
 
 		/* Context aware jump target power level */
+#ifdef CONFIG_MSM8937_GPU_525MHZ
+		qcom,ca-target-pwrlevel = <2>;
+#else
 		qcom,ca-target-pwrlevel = <1>;
+#endif
 
 		/* Enable gpu cooling device */
 		#cooling-cells = <2>;
@@ -162,6 +170,77 @@
 		};
 
 		/* Power levels */
+#ifdef CONFIG_MSM8937_GPU_525MHZ
+		qcom,gpu-pwrlevels {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			compatible = "qcom,gpu-pwrlevels";
+
+			/* TURBO OC */
+			qcom,gpu-pwrlevel@0 {
+				reg = <0>;
+				qcom,gpu-freq = <525000000>;
+				qcom,bus-freq = <10>;
+				qcom,bus-min = <10>;
+				qcom,bus-max = <10>;
+			};
+
+			/* TURBO */
+			qcom,gpu-pwrlevel@1 {
+				reg = <1>;
+				qcom,gpu-freq = <450000000>;
+				qcom,bus-freq = <9>;
+				qcom,bus-min = <9>;
+				qcom,bus-max = <9>;
+			};
+
+			/* NOM+ */
+			qcom,gpu-pwrlevel@2 {
+				reg = <2>;
+				qcom,gpu-freq = <400000000>;
+				qcom,bus-freq = <7>;
+				qcom,bus-min = <6>;
+				qcom,bus-max = <9>;
+			};
+
+			/* NOM */
+			qcom,gpu-pwrlevel@3 {
+				reg = <3>;
+				qcom,gpu-freq = <375000000>;
+				qcom,bus-freq = <6>;
+				qcom,bus-min = <5>;
+				qcom,bus-max = <8>;
+			};
+
+			/* SVS+ */
+			qcom,gpu-pwrlevel@4 {
+				reg = <4>;
+				qcom,gpu-freq = <300000000>;
+				qcom,bus-freq = <5>;
+				qcom,bus-min = <4>;
+				qcom,bus-max = <7>;
+			};
+
+			/* SVS */
+			qcom,gpu-pwrlevel@5 {
+				reg = <5>;
+				qcom,gpu-freq = <216000000>;
+				qcom,bus-freq = <3>;
+				qcom,bus-min = <1>;
+				qcom,bus-max = <4>;
+			};
+
+			/* XO */
+			qcom,gpu-pwrlevel@6 {
+				reg = <6>;
+				qcom,gpu-freq = <19200000>;
+				qcom,bus-freq = <0>;
+				qcom,bus-min = <0>;
+				qcom,bus-max = <0>;
+			};
+		};
+#else
 		qcom,gpu-pwrlevels {
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -222,6 +301,7 @@
 				qcom,bus-max = <0>;
 			};
 		};
+#endif
 	};
 
 	kgsl_msm_iommu: qcom,kgsl-iommu@1c40000 {
