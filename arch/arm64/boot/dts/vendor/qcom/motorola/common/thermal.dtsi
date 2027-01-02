@@ -39,6 +39,28 @@
 };
 #endif
 
+#ifndef SOC_MSM8937
+/* thermal-engine caps the CPU by case temperature, the kernel does not */
+&thermal_zones {
+	case-therm-step {
+		trips {
+			/delete-node/ cpus-trip;
+		};
+
+		cooling-maps {
+			/delete-node/ skin_cpu0;
+			/delete-node/ skin_cpu1;
+			/delete-node/ skin_cpu2;
+			/delete-node/ skin_cpu3;
+			/delete-node/ skin_cpu4;
+			/delete-node/ skin_cpu5;
+			/delete-node/ skin_cpu6;
+			/delete-node/ skin_cpu7;
+		};
+	};
+};
+#endif
+
 #if defined(DEVICE_POTTER) || defined(DEVICE_ALI) || defined(DEVICE_DEEN)
 /*
  * The VADC is not a thermal sensor provider on this kernel, so bridge the
@@ -71,8 +93,10 @@
 };
 
 &thermal_zones {
+	/* The bridge raises no interrupt: poll, or nothing is told of a crossing */
 	case-therm-adc {
 		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX4_1_1>;
+		polling-delay = <2000>;
 	};
 
 	case-therm-step {
@@ -82,6 +106,7 @@
 
 	chg-temp-adc {
 		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX2_1_1>;
+		polling-delay = <5000>;
 	};
 };
 #endif

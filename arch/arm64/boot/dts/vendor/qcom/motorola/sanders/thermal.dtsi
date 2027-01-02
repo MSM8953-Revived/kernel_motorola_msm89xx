@@ -31,11 +31,20 @@
 };
 
 &thermal_zones {
+	/* The bridge raises no interrupt: poll, or nothing is told of a crossing */
 	case-therm-adc {
 		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX4_1_1>;
+		polling-delay = <2000>;
+	};
+
+	/* The VADC cannot feed a zone, so this one needs the bridge too */
+	case-therm-step {
+		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX4_1_1>;
+		polling-delay = <2000>;
 	};
 
 	chg-temp-adc {
 		thermal-sensors = <&pm8953_adc_tm_iio VADC_CHG_TEMP_LEGACY>;
+		polling-delay = <5000>;
 	};
 };

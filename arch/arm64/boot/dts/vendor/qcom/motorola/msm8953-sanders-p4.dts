@@ -85,5 +85,6 @@
 &thermal_zones {
 	chg-therm {
 		thermal-sensors = <&pm8953_adc_tm_iio VADC_P_MUX2_1_1>;
+		polling-delay = <5000>;
 	};
 };

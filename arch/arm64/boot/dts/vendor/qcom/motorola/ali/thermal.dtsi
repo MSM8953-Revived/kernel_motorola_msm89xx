@@ -42,7 +42,7 @@
 
 	case-therm-adc {
 		polling-delay-passive = <0>;
-		polling-delay = <0>;
+		polling-delay = <2000>;
 		thermal-governor = "user_space";
 
 		trips {
