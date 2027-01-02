@@ -308,6 +308,16 @@ config MSM8937_GPU_525MHZ
 	  table. It runs at the highest stock CX voltage corner and is an
 	  overclock. Say 'N' to keep the stock maximum.
 
+config MSM8937_CPU_1593MHZ
+	bool "MSM8937: 1593MHz/1286MHz CPU operating points"
+	depends on ARCH_MSM8937
+	default n
+	help
+	  Raises the maximum of the msm8937 CPU clusters from 1401MHz and
+	  1094MHz to 1593MHz and 1286MHz, at the same APC voltage as the
+	  stock maximum. This is an overclock. Say 'N' to keep the stock
+	  maximum.
+
 config ARCH_SDM450
 	bool "Enable Support for Qualcomm Technologies Inc. SDM450"
 	depends on ARCH_QCOM
