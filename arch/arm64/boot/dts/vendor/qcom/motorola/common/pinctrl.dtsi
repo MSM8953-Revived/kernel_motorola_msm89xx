@@ -10,6 +10,7 @@
  * GNU General Public License for more details.
  */
 
+#ifndef SOC_MSM8937
 &tlmm {
 	/delete-node/ tlmm_gpio_key;
 	tlmm_gpio_key {
@@ -18,6 +19,7 @@
 				pins = "gpio85";
 				function = "gpio";
 			};
+
 			config {
 				pins = "gpio85";
 				drive-strength = <2>;
@@ -26,3 +28,219 @@
 		};
 	};
 };
+#endif
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+/delete-node/ &hsuart_active;
+/delete-node/ &hsuart_sleep;
+#endif
+
+#if defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+/delete-node/ &blsp2_uart0_active;
+/delete-node/ &blsp2_uart0_sleep;
+#endif
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_ALJETER)
+&tlmm {
+	i2c_3 {
+		i2c_3_active: i2c_3_active {
+			/* active state */
+			mux {
+				pins = "gpio10", "gpio11";
+				function = "blsp_i2c3";
+			};
+
+			config {
+				pins = "gpio10", "gpio11";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+
+		i2c_3_sleep: i2c_3_sleep {
+			/* suspended state */
+			mux {
+				pins = "gpio10", "gpio11";
+				function = "blsp_i2c3";
+			};
+
+			config {
+				pins = "gpio10", "gpio11";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+};
+#endif
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER)
+&tlmm {
+	i2c_5 {
+		i2c_5_active: i2c_5_active {
+			/* active state */
+			mux {
+				pins = "gpio18", "gpio19";
+				function = "blsp_i2c5";
+			};
+
+			config {
+				pins = "gpio18", "gpio19";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+
+		i2c_5_sleep: i2c_5_sleep {
+			/* suspended state */
+			mux {
+				pins = "gpio18", "gpio19";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio18", "gpio19";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	pmx_nfc_irq {
+		pins = "gpio17";
+		qcom,pin-func = <0>;
+		qcom,num-grp-pins = <1>;
+		label = "nfc_irq";
+
+		nfc_irq_default: default {
+			bias-pull-down;
+			drive-strength = <2>;
+		};
+	};
+
+	pmx_nfc_pwr {
+		pins = "gpio16";
+		qcom,num-grp-pins = <1>;
+		qcom,pin-func = <0>;
+		label = "nfc_pwr";
+
+		nfc_pwr_default: default {
+			bias-pull-down;
+			output-low;
+			drive-strength = <2>;
+		};
+	};
+
+	pmx_nfc_firm {
+		pins = "gpio62";
+		qcom,num-grp-pins = <1>;
+		qcom,pin-func = <0>;
+		label = "nfc_firm";
+
+		nfc_firm_default: default {
+			bias-pull-down;
+			output-low;
+			drive-strength = <2>;
+		};
+	};
+};
+#endif
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN) || defined(DEVICE_ALJETER)
+&tlmm {
+	nfc_irq_default: nfc_irq_default {
+		config {
+			pins = "gpio17";
+			drive-strength = <2>;
+			bias-pull-down;
+		};
+	};
+
+	nfc_ven_default: nfc_ven_default {
+		config {
+			pins = "gpio16";
+			drive-strength = <2>;
+			bias-pull-down;
+			output-low;
+		};
+	};
+
+	nfc_firm_default: nfc_firm_default {
+		config {
+#ifdef DEVICE_ALJETER
+			pins = "gpio130";
+#else
+			pins = "gpio62";
+#endif
+			drive-strength = <2>;
+			bias-pull-down;
+			output-low;
+		};
+	};
+};
+#endif
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+&tlmm {
+	fusb302_int{
+	/*label = "fusb302-int";*/
+
+		fusb302_int_default: default {
+			mux {
+				pins = "gpio9";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio9";
+				drive-strength = <2>;
+				bias-pull-up; /* pull-up */
+			};
+		};
+
+		fusb302_int_active: active {
+			mux {
+				pins = "gpio9";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio9";
+				drive-strength = <2>;
+				bias-pull-up; /* pull-up */
+			};
+		};
+	};
+
+	sec-tlmm-lines {
+		sec_tlmm_lines_act: sec_tlmm_lines_act {
+			mux {
+				pins = "gpio135", "gpio136",
+				"gpio137", "gpio138";
+				function = "sec_mi2s";
+			};
+
+			config {
+				pins = "gpio135", "gpio136",
+				"gpio137", "gpio138";
+				drive-strength = <8>;
+			};
+		};
+
+		sec_tlmm_lines_sus: sec_tlmm_lines_sus {
+			mux {
+				pins = "gpio135", "gpio136",
+				"gpio137", "gpio138";
+				function = "sec_mi2s";
+			};
+
+			config {
+				pins = "gpio135", "gpio136",
+				"gpio137", "gpio138";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+};
+#endif

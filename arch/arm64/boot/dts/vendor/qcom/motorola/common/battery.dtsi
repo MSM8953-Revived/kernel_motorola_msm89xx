@@ -10,27 +10,36 @@
  * GNU General Public License for more details.
  */
 
-/* mot_batterydata is defined by each board */
-
 &qpnp_smbcharger {
 	status = "okay";
+
 	/delete-property/ qcom,iterm-ma;
 	qcom,iterm-disabled;
+
 	/delete-property/ qcom,autoadjust-vfloat;
+
+#ifdef SOC_MSM8937
+	qcom,fastchg-current-ma = <2800>;
+#else
 	qcom,fastchg-current-ma = <3000>;
+#endif
 	qcom,float-voltage-mv = <4400>;
 	qcom,resume-delta-mv = <200>;
 	qcom,chg-inhibit-fg;
 	qcom,rparasitic-uohm = <100000>;
+
 	qcom,bms-psy-name = "bms";
 	qcom,charge-unknown-battery;
+
 	qcom,stepchg-voltage-mv = <4200>;
 	qcom,stepchg-current-ma = <2000>;
+
 	qcom,hot-temp-c = <60>;
 	qcom,cold-temp-c = <(-20)>;
 	qcom,warm-temp-c = <45>;
 	qcom,cool-temp-c = <0>;
 	qcom,ext-temp-volt-mv = <4200>;
+
 	qcom,hotspot-thrs-c = <50>;
 	qcom,charging-timeout-mins = <0>;
 	qcom,precharging-timeout-mins = <0>;
@@ -38,6 +47,12 @@
 	qcom,bmd-pin-src = "bpd_none";
 	qcom,usbid-disabled;
 	qcom,force-aicl-rerun;
+
+#ifdef DEVICE_SANDERS
+	qcom,auto-voltage-comp-mv = <75>;
+#else
+	qcom,auto-voltage-comp-mv = <150>;
+#endif
 	qcom,enable-charging-limit;
 	qcom,lower-limit-capacity = <60>;
 };
@@ -47,7 +62,6 @@
 	qcom,cool-bat-decidegc = <0>;
 	qcom,hot-bat-decidegc = <600>;
 	qcom,cold-bat-decidegc = <(-200)>;
-	qcom,resume-soc = <99>;
 	qcom,bcl-lm-threshold-ma = <126>;
 	qcom,bcl-mh-threshold-ma = <400>;
 	qcom,fg-iterm-ma = <150>;
@@ -59,6 +73,84 @@
 	qcom,fg-min-soc = <0>;
 	qcom,fg-cc-cv-threshold-mv = <4390>;
 	qcom,battery-data = <&mot_batterydata>;
+#ifndef SOC_MSM8937
+	qcom,resume-soc = <99>;
 	qcom,cl-vbat-est-thr-uv = <300000>;
 	qcom,fg-force-restart-enable;
+#endif
 };
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER)
+&qpnp_smbcharger {
+	qcom,chg-thermal-mitigation = <3000>, <2500>, <2000>, <1600>,
+		<1000>, <500>, <300>;
+	qcom,dc-thermal-mitigation = <950>, <700>, <600>, <500>, <400>, <300>;
+
+	qcom,parallel-charge-current-map = <2500 2500 0>,
+							<2000 2000 0>,
+							<1600 1600 0>,
+							<1200 1200 0>,
+							<1000 1000 0>,
+							<700 700 0>,
+							<500 500 0>,
+							<300 300 0>;
+	qcom,stepchg-taper-ma = <1800>;
+	qcom,temp-warm-current-ma = <1500>;
+	qcom,temp-cool-current-ma = <600>;
+	qcom,usbid-gpio-enabled;
+	qcom,enable-hvdcp-9v;
+	qcom,enable-factory-wa;
+	qcom,upper-limit-capacity = <70>;
+};
+
+&qpnp_fg {
+	status = "okay";
+	/delete-property/ qcom,ext-sense-type; /* External Sense Resistor */
+};
+#endif
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+&qpnp_smbcharger {
+	/delete-property/ pinctrl-names;
+	/delete-property/ pinctrl-0;
+	/delete-property/ gpios;
+	/delete-property/ gpio-names;
+	/delete-property/ qcom,dc-psy-type;
+	qcom,dc-psy-ma = <900>;
+	qcom,dc-psy-eff-ma = <500>;
+
+	mmi,usbc-psy-name = "usbc";
+	qcom,chg-thermal-mitigation = <3000 0>,
+									<2500 0>,
+									<2000 0>,
+									<1500 0>,
+									<1000 0>,
+									<500 0>;
+	qcom,dc-thermal-mitigation = <2000>,
+								<1500>,
+								<900>,
+								<600>,
+								<300>;
+	qcom,thermal-mitigation = <3000 0>,
+						<2500 0>,
+						<2000 0>,
+						<1500 0>,
+						<1000 0>,
+						<500 0>,
+						<300 0>;
+	mmi,fake-factory-type;
+	qcom,usbin-vadc = <&pmi8950_vadc>;
+	qcom,dcin-vadc = <&pmi8950_vadc>;
+	qcom,max-usbin-current-ma = <3000>;
+	/delete-property/ qcom,step-chg-steps;
+	qcom,stepchg-taper-ma = <1600>;
+	qcom,prop-flash-active;
+	qcom,upper-limit-capacity = <75>;
+	qcom,pd-charger-force-5v;
+
+	smbcharger_charger_otg: qcom,smbcharger-boost-otg {
+		status = "okay";
+		regulator-name = "smbcharger_charger_otg";
+	};
+};
+#endif

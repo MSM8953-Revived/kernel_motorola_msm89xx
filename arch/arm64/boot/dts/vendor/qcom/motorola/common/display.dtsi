@@ -10,32 +10,52 @@
  * GNU General Public License for more details.
  */
 
-#include "dsi-panel/dsi-panel-mot-dummy-qhd-video.dtsi"
+#ifdef SOC_MSM8937
+#define MOTO_MDSS_RESET_PIN	"gpio60"
+#define MOTO_MDSS_RESET_GPIO	60
+#define MOTO_MDSS_VDDIO		pm8937_l6
+#else
+#define MOTO_MDSS_RESET_PIN	"gpio61"
+#define MOTO_MDSS_RESET_GPIO	61
+#define MOTO_MDSS_VDDIO		pm8953_l6
+#endif
 
 &wled {
 	qcom,fs-curr-ua = <25000>;
 	qcom,cons-sync-write-delay-us = <1000>;
 	qcom,en-cabc;
+#if defined(DEVICE_SANDERS) || defined(DEVICE_ALJETER)
+	qcom,wled-stepper-en;
+#endif
+#if defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+	qcom,led-strings-list = [00 01 02];
+#endif
 };
 
 &pmx_mdss {
 	mdss_dsi_active {
 		mux {
-			pins = "gpio61";
+			pins = MOTO_MDSS_RESET_PIN;
 		};
 
 		config {
-			pins = "gpio61";
+			pins = MOTO_MDSS_RESET_PIN;
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN) || defined(DEVICE_ALJETER)
+			/delete-property/ output-high;
+#endif
 		};
 	};
 
 	mdss_dsi_suspend {
 		mux {
-			pins = "gpio61";
+			pins = MOTO_MDSS_RESET_PIN;
 		};
 
 		config {
-			pins = "gpio61";
+			pins = MOTO_MDSS_RESET_PIN;
+#if defined(DEVICE_DEEN) || defined(DEVICE_ALJETER)
+			output-high;
+#endif
 		};
 	};
 };
@@ -44,28 +64,36 @@
 	qcom,mdss-pref-prim-intf = "dsi";
 };
 
+#ifndef SOC_MSM8937
 &mdss_dsi {
 	hw-config = "dual_dsi";
-};
-
-&mdss_dsi0 {
-	pinctrl-names = "mdss_default", "mdss_sleep";
-	pinctrl-0 = <&mdss_dsi_active>;
-	pinctrl-1 = <&mdss_dsi_suspend>;
-
-	qcom,display-id = "primary";
-
-	/delete-property/ vdd-supply;
-	vddio_disp-supply = <&pm8953_l6>;
-	vsp_disp-supply = <&lab_regulator>;
-	vsn_disp-supply = <&ibb_regulator>;
-
-	qcom,platform-reset-gpio = <&tlmm 61 0>;
 };
 
 &mdss_dsi1 {
 	status = "disabled";
 };
+#endif
+
+&mdss_dsi0 {
+	pinctrl-names = "mdss_default", "mdss_sleep";
+	pinctrl-0 = <&mdss_dsi_active>;
+	pinctrl-1 = <&mdss_dsi_suspend>;
+	qcom,display-id = "primary";
+#if defined(DEVICE_SANDERS) || defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+	/delete-property/ vdd-supply;
+#endif
+	vddio_disp-supply = <&MOTO_MDSS_VDDIO>;
+	vsp_disp-supply = <&lab_regulator>;
+	vsn_disp-supply = <&ibb_regulator>;
+	qcom,platform-reset-gpio = <&tlmm MOTO_MDSS_RESET_GPIO 0>;
+};
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+&mdss_dsi1_pll {
+	/delete-property/ qcom,dsi-pll-ssc-en;
+	/delete-property/ qcom,dsi-pll-ssc-mode;
+};
+#endif
 
 /* display boost and inverting boost regulators */
 &labibb {

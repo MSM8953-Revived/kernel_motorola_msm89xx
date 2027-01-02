@@ -19,3 +19,15 @@
 		qcom,force-warm-reboot;
 	};
 };
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_ALJETER)
+&msm_gpu {
+	qcom,disable-wake-on-touch;
+};
+
+&soc {
+	qcom,lpm-levels {
+		qcom,use-psci;
+	};
+};
+#endif

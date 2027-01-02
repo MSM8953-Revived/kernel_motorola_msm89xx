@@ -1,7 +1,4 @@
-#include "../common/regulator.dtsi"
-
 &soc {
-	/delete-node/ adv_vreg;
 
 	vci_fci_vreg: vci_fci_vreg {
 		compatible = "regulator-fixed";

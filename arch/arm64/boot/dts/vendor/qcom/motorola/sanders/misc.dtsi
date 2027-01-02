@@ -1,5 +1,3 @@
-#include "../common/misc.dtsi"
-
 / {
 	aliases {
 		spi1 = &spi_1;
@@ -60,6 +58,9 @@
 		};
 	};
 
-	/delete-node/ uart@78b0000;
-	/delete-node/ adv7533@39;
+};
+
+/* owned by TrustZone (fingerprint SPI): any access aborts */
+&tlmm {
+	gpio-reserved-ranges = <96 4>;
 };

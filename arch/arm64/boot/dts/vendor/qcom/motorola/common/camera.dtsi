@@ -11,11 +11,6 @@
  * GNU General Public License for more details.
  */
 
-/*
- * Camera description shared by the msm8953 Motorola boards. Each board
- * completes these nodes and provides the cam_sensor_rear_* pin states.
- */
-
 &soc {
 	led_flash0: qcom,camera-flash {
 		cell-index = <0>;
@@ -25,71 +20,8 @@
 		qcom,torch-source = <&pmi8950_torch0 &pmi8950_torch1>;
 		qcom,switch-source = <&pmi8950_switch>;
 	};
-};
 
-&cci {
-	actuator0: qcom,actuator@0 {
-		cell-index = <0>;
-		reg = <0x0>;
-		compatible = "qcom,actuator";
-		qcom,cci-master = <0>;
-		cam_vaf-supply = <&pm8953_l17>;
-		qcom,cam-vreg-name = "cam_vaf";
-		qcom,cam-vreg-op-mode = <80000>;
-	};
-
-	eeprom0: qcom,eeprom@0 {
-		cell-index = <0>;
-		reg = <0x0>;
-		compatible = "qcom,eeprom";
-		cam_vio-supply = <&pm8953_l6>;
-		cam_vaf-supply = <&pm8953_l17>;
-		pinctrl-names = "cam_default", "cam_suspend";
-		pinctrl-0 = <&cam_sensor_mclk0_default
-				&cam_sensor_rear_default>;
-		pinctrl-1 = <&cam_sensor_mclk0_sleep &cam_sensor_rear_sleep>;
-		qcom,gpio-reset = <1>;
-		qcom,cci-master = <0>;
-		status = "ok";
-		clocks = <&clock_gcc clk_mclk0_clk_src>,
-				<&clock_gcc clk_gcc_camss_mclk0_clk>;
-		clock-names = "cam_src_clk", "cam_clk";
-		qcom,clock-rates = <24000000 0>;
-	};
-
-	/* Main rear sensor */
-	qcom,camera@0 {
-		cell-index = <0>;
-		compatible = "qcom,camera";
-		reg = <0x0>;
-		qcom,csiphy-sd-index = <0>;
-		qcom,csid-sd-index = <0>;
-		qcom,mount-angle = <90>;
-		qcom,led-flash-src = <&led_flash0>;
-		qcom,eeprom-src = <&eeprom0>;
-		qcom,actuator-src = <&actuator0>;
-		cam_vdig-supply = <&pm8953_l2>;
-		cam_vio-supply = <&pm8953_l6>;
-		cam_vaf-supply = <&pm8953_l17>;
-		pinctrl-names = "cam_default", "cam_suspend";
-		pinctrl-0 = <&cam_sensor_mclk0_default
-				&cam_sensor_rear_default>;
-		pinctrl-1 = <&cam_sensor_mclk0_sleep &cam_sensor_rear_sleep>;
-		qcom,gpio-reset = <1>;
-		qcom,sensor-position = <0>;
-		qcom,sensor-mode = <0>;
-		qcom,cci-master = <0>;
-		status = "ok";
-		clocks = <&clock_gcc clk_mclk0_clk_src>,
-				<&clock_gcc clk_gcc_camss_mclk0_clk>;
-		clock-names = "cam_src_clk", "cam_clk";
-		qcom,clock-rates = <24000000 0>;
-	};
-};
-
-&soc {
 	tlmm: pinctrl@1000000 {
-
 		cam_sensor_mclk0_default: cam_sensor_mclk0_default {
 			/* MCLK0 */
 			mux {
@@ -150,6 +82,7 @@
 			};
 		};
 
+#if defined(DEVICE_SANDERS) || defined(DEVICE_ALI) || defined(DEVICE_DEEN)
 		cam_sensor_mclk2_default: cam_sensor_mclk2_default {
 			/* MCLK2 */
 			mux {
@@ -179,8 +112,13 @@
 				drive-strength = <2>; /* 2 MA */
 			};
 		};
+#endif
 	};
+};
 
+/* CCI with both masters */
+#if defined(DEVICE_SANDERS) || defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+&soc {
 	cci: qcom,cci@1b0c000 {
 		status = "ok";
 		cell-index = <0>;
@@ -224,11 +162,94 @@
 		i2c_freq_custom: qcom,i2c_custom_mode {
 			status = "disabled";
 		};
-
 		i2c_freq_1Mhz: qcom,i2c_fast_plus_mode {
 			status = "disabled";
 		};
+	};
+};
 
+&rpm_bus {
+	rpm-regulator-ldoa6 {
+		status = "okay";
+		pm8953_l6: regulator-l6 {
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			qcom,init-voltage = <1800000>;
+			status = "okay";
+		};
+	};
+};
+#endif
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+&pmi8950_flash1 {
+	qcom,current = <625>;
+};
+
+&pmi8950_torch1 {
+	qcom,current = <100>;
+};
+#endif
+
+/* Main rear sensor on CCI master 0 */
+#if defined(DEVICE_SANDERS) || defined(DEVICE_DEEN)
+&cci {
+	actuator0: qcom,actuator@0 {
+		cell-index = <0>;
+		reg = <0x0>;
+		compatible = "qcom,actuator";
+		qcom,cci-master = <0>;
+		cam_vaf-supply = <&pm8953_l17>;
+		qcom,cam-vreg-name = "cam_vaf";
+		qcom,cam-vreg-op-mode = <80000>;
+	};
+
+	eeprom0: qcom,eeprom@0 {
+		cell-index = <0>;
+		reg = <0x0>;
+		compatible = "qcom,eeprom";
+		cam_vio-supply = <&pm8953_l6>;
+		cam_vaf-supply = <&pm8953_l17>;
+		pinctrl-names = "cam_default", "cam_suspend";
+		pinctrl-0 = <&cam_sensor_mclk0_default
+				&cam_sensor_rear_default>;
+		pinctrl-1 = <&cam_sensor_mclk0_sleep &cam_sensor_rear_sleep>;
+		qcom,gpio-reset = <1>;
+		qcom,cci-master = <0>;
+		status = "ok";
+		clocks = <&clock_gcc clk_mclk0_clk_src>,
+				<&clock_gcc clk_gcc_camss_mclk0_clk>;
+		clock-names = "cam_src_clk", "cam_clk";
+		qcom,clock-rates = <24000000 0>;
+	};
+
+	/* Main rear sensor */
+	qcom,camera@0 {
+		cell-index = <0>;
+		compatible = "qcom,camera";
+		reg = <0x0>;
+		qcom,csiphy-sd-index = <0>;
+		qcom,csid-sd-index = <0>;
+		qcom,mount-angle = <90>;
+		qcom,led-flash-src = <&led_flash0>;
+		qcom,eeprom-src = <&eeprom0>;
+		qcom,actuator-src = <&actuator0>;
+		cam_vdig-supply = <&pm8953_l2>;
+		cam_vio-supply = <&pm8953_l6>;
+		cam_vaf-supply = <&pm8953_l17>;
+		pinctrl-names = "cam_default", "cam_suspend";
+		pinctrl-0 = <&cam_sensor_mclk0_default
+				&cam_sensor_rear_default>;
+		pinctrl-1 = <&cam_sensor_mclk0_sleep &cam_sensor_rear_sleep>;
+		qcom,gpio-reset = <1>;
+		qcom,sensor-position = <0>;
+		qcom,sensor-mode = <0>;
+		qcom,cci-master = <0>;
+		status = "ok";
+		clocks = <&clock_gcc clk_mclk0_clk_src>,
+				<&clock_gcc clk_gcc_camss_mclk0_clk>;
+		clock-names = "cam_src_clk", "cam_clk";
+		qcom,clock-rates = <24000000 0>;
 	};
 };
 
@@ -243,16 +264,6 @@
 		};
 	};
 
-	rpm-regulator-ldoa6 {
-		status = "okay";
-		pm8953_l6: regulator-l6 {
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
-			qcom,init-voltage = <1800000>;
-			status = "okay";
-		};
-	};
-
 	rpm-regulator-ldoa23 {
 		status = "okay";
 		pm8953_l23: regulator-l23 {
@@ -263,3 +274,4 @@
 		};
 	};
 };
+#endif

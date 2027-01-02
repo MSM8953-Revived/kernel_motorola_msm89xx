@@ -10,6 +10,30 @@
  * GNU General Public License for more details.
  */
 
+/ {
+	aliases {
+		i2c3 = &i2c_3;
+		/delete-property/ spi3;
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER)
+		i2c2 = &i2c_2;
+		spi8 = &spi_8;
+#endif
+	};
+};
+
+&soc {
+#ifndef DEVICE_DEEN
+	/delete-node/ spi@78b7000;
+#endif
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+	/delete-node/ uart@78b0000;
+#endif
+#if defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+	/delete-node/ uart@7aef000;
+#endif
+};
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_ALJETER)
 &soc {
 	i2c_3: i2c@78b7000 { /* BLSP1 QUP3 */
 		status = "okay";
@@ -23,6 +47,13 @@
 		qcom,clk-freq-out = <400000>;
 		qcom,clk-freq-in  = <19200000>;
 		clock-names = "iface_clk", "core_clk";
+#ifdef SOC_MSM8937
+		clocks = <&gcc GCC_BLSP1_AHB_CLK>,
+			<&gcc GCC_BLSP1_QUP3_I2C_APPS_CLK>;
+#else
+		clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+			<&clock_gcc clk_gcc_blsp1_qup3_i2c_apps_clk>;
+#endif
 		pinctrl-names = "i2c_active", "i2c_sleep";
 		pinctrl-0 = <&i2c_3_active>;
 		pinctrl-1 = <&i2c_3_sleep>;
@@ -35,3 +66,22 @@
 		qcom,disable-dma;
 	};
 };
+#endif
+
+#if defined(DEVICE_ALI) || defined(DEVICE_DEEN)
+/* USB Type-C controller */
+&i2c_1 {
+	status = "okay";
+	qcom,clk-freq-out = <400000>;
+
+	fusb302@22 {
+		compatible = "fairchild,fusb302";
+		reg = <0x22>;
+		gpios = <&tlmm 9 1>; /* FUSB302_INT_N, in */
+		fusb,gpio-labels = "gpio_fusb_int_n";
+		pinctrl-names = "default", "active";
+		pinctrl-0 = <&fusb302_int_default>;
+		pinctrl-1 = <&fusb302_int_active>;
+	};
+};
+#endif

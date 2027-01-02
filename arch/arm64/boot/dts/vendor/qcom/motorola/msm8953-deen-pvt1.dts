@@ -12,9 +12,9 @@
 
 /dts-v1/;
 
-
+#define DEVICE_DEEN
+#include "common/common.dtsi"
 #include "deen/deen.dtsi"
-
 
 / {
 	model = "deen";

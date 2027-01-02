@@ -14,6 +14,7 @@
 	qcom,enable-legacy-adsp-hacks;
 };
 
+#ifndef SOC_MSM8937
 /* These nodes are not used and cause pin conflicts */
 /delete-node/ &wsa881x_i2c_45;
 /delete-node/ &wsa881x_i2c_f;
@@ -21,7 +22,14 @@
 /delete-node/ &wsa881x_analog_reset_gpio;
 /delete-node/ &cdc_us_euro_sw;
 /delete-node/ &ext_codec;
+/* sanders has always kept the speaker VI sense pins */
+#ifndef DEVICE_SANDERS
+/delete-node/ &wsa881x_analog_vi_gpio;
+#endif
+#endif
 
+/* Internal msm8953 codec card */
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_DEEN)
 &soc {
 	sound {
 		status = "okay";
@@ -37,10 +45,23 @@
 		/delete-property/ qcom,hdmi-dba-codec-rx;
 		/delete-property/ qcom,cdc-us-euro-gpios;
 		/delete-property/ qcom,cdc-us-eu-gpios;
-
 		asoc-codec = <&stub_codec>, <&msm_digital_codec>,
 				<&pmic_analog_codec>;
 		asoc-codec-names = "msm-stub-codec.1", "msm-dig-codec",
 				"analog-codec";
 	};
 };
+#endif
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER)
+&slim_msm {
+	status = "disabled";
+
+	/delete-node/ tasha_codec;
+
+	marley-codec {
+		compatible = "cirrus,marley-slim-audio";
+		elemental-addr = [00 7F 60 63 FA 01];
+	};
+};
+#endif

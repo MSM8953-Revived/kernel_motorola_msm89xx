@@ -10,6 +10,7 @@
  * GNU General Public License for more details.
  */
 
+#if defined(DEVICE_DEEN) || defined(DEVICE_ALJETER)
 &i2c_3 {
 	focaltech@38 {
 		compatible = "focaltech,mmi";
@@ -40,3 +41,16 @@
 		focaltech,ignore-id-check;
 	};
 };
+
+&i2c_3 {
+	status = "ok";
+
+	novatek@62 {
+		compatible = "novatek,NVT-ts";
+		reg = <0x62>;
+		status = "ok";
+		novatek,reset-gpio = <&tlmm 64 0x00>;
+		novatek,irq-gpio = <&tlmm 65 0x2001>;
+	};
+};
+#endif

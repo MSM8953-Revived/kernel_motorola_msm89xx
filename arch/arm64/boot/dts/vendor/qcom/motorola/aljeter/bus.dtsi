@@ -1,22 +1,11 @@
 / {
 	aliases {
-		i2c3 = &i2c_3;
-		/delete-property/ spi3;
-		/delete-property/ i2c5;
+		/delete-property/ i2c4;
 	};
 };
 
-#include "../common/i2c3.dtsi"
-
 &soc {
-	/delete-node/ spi@78b7000;
-	/delete-node/ i2c@7af5000;
-
-	i2c_3: i2c@78b7000 { /* BLSP1 QUP3 */
-		clocks = <&gcc GCC_BLSP1_AHB_CLK>,
-			<&gcc GCC_BLSP1_QUP3_I2C_APPS_CLK>;
-	};
-
+	/delete-node/ i2c@78b8000;
 };
 
 &i2c_2 {

@@ -11,22 +11,6 @@
  */
 
 &spmi_bus {
-	qcom,pmi8950@2 {
-		/delete-node/ qcom,leds@a100;
-
-                qcom,power-on@800 {
-                        qcom,shipmode;
-                };
-
-		qcom,leds@1000 {
-			status = "ok";
-			reg = <0x1000 0x100>;
-			compatible = "qcom,leds-atc";
-			linux,name = "white";
-			qcom,ctrl-reg = <0x243>;
-		};
-	};
-
 	qcom,pm8953@0 {
 		qcom,power-on@800 {
 			/delete-property/ qcom,store-hard-reset-reason;
@@ -41,9 +25,4 @@
 			};
 		};
 	};
-};
-
-&flash_led {
-	/delete-property/ qcom,clamp-curr;
-	qcom,clamp-current = <200>;
 };

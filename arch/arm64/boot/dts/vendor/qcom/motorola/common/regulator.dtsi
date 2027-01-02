@@ -10,10 +10,30 @@
  * GNU General Public License for more details.
  */
 
+#ifndef SOC_MSM8937
+/delete-node/ &adv_vreg;
+/delete-node/ &eldo2_8953;
+
+#if defined(DEVICE_SANDERS) || defined(DEVICE_POTTER) || defined(DEVICE_ALI)
+&soc {
+	dummy_vreg: dummy_vreg {
+		compatible = "regulator-fixed";
+		status = "ok";
+		regulator-name = "dummy_vreg";
+		regulator-always-on;
+	};
+};
+#endif
+
+#ifndef DEVICE_ALI
 &pm8953_l6 {
 	regulator-always-on;
 };
+#endif
 
+#if defined(DEVICE_SANDERS) || defined(DEVICE_DEEN)
 &pm8953_l10 {
 	regulator-always-on;
 };
+#endif
+#endif

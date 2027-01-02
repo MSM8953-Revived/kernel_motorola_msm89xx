@@ -10,14 +10,7 @@
  * GNU General Public License for more details.
  */
 
-#include "../../pmi8950.dtsi"
-
-#include "../common/carrier-channel-ids.dtsi"
-#include "../common/dsi-panel/dsi-panel-mot-dummy-qhd-video.dtsi"
-#include "../common/include/moto-mem-reserve.h"
-
 #include "pinctrl.dtsi"
-#include "../common/android.dtsi"
 #include "audio.dtsi"
 #include "battery.dtsi"
 #include "bus.dtsi"
@@ -26,14 +19,8 @@
 #include "pm8937.dtsi"
 #include "pmi8950.dtsi"
 #include "regulator.dtsi"
-#include "reserved-memory.dtsi"
-#include "soc.dtsi"
-#include "storage.dtsi"
-#include "thermal.dtsi"
 #include "vibrator.dtsi"
-
 #include "camera.dtsi"
-#include "fingerprint.dtsi"
 #include "nfc.dtsi"
 #include "sensor-sar.dtsi"
 #include "touchscreen.dtsi"

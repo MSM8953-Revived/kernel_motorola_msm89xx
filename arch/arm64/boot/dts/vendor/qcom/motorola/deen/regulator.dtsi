@@ -10,8 +10,6 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/regulator.dtsi"
-
 &pm8953_l6 {
 	regulator-boot-on;
 };

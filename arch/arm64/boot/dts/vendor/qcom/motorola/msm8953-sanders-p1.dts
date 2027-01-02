@@ -12,9 +12,9 @@
 
 /dts-v1/;
 
-
+#define DEVICE_SANDERS
+#include "common/common.dtsi"
 #include "sanders/sanders.dtsi"
-
 
 / {
 	model = "sanders";
@@ -24,3 +24,8 @@
 	qcom,board-id = <0x4B 0x8100>;
 };
 
+&soc {
+	qcom,msm-thermal {
+		qcom,config-info = "sanders";
+	};
+};

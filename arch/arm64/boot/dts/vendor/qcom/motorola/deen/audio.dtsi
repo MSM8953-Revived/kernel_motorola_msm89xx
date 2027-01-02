@@ -10,10 +10,6 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/audio.dtsi"
-
-/delete-node/ &wsa881x_analog_vi_gpio;
-
 &soc {
 	sound {
 		qcom,msm-hs-micbias-type = "external";
@@ -71,7 +67,6 @@
 		pinctrl-3 = <&cdc_pdm_lines_act
 				&cdc_pdm_lines_2_act
 				&sec_tlmm_lines_act>;
-
 
 		asoc-platform = <&pcm0>, <&pcm1>, <&pcm2>, <&voip>, <&voice>,
 			<&loopback>, <&compress>, <&hostless>,

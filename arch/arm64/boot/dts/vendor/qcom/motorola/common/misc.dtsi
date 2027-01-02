@@ -10,9 +10,6 @@
  * GNU General Public License for more details.
  */
 
-/delete-node/ &adv_vreg;
-/delete-node/ &eldo2_8953;
-
 #include "utags.dtsi"
 
 &soc {
@@ -20,11 +17,19 @@
 		compatible = "gpio-keys";
 		label = "gpio-keys";
 		pinctrl-names = "default";
+#ifdef SOC_MSM8937
+		pinctrl-0 = <&gpio_key_active>;
+#else
 		pinctrl-0 = <&gpio_key>;
+#endif
 
 		vol_up {
 			label = "volume_up";
+#ifdef SOC_MSM8937
+			gpios = <&tlmm 91 0x1>;
+#else
 			gpios = <&tlmm 85 0x1>;
+#endif
 			linux,input-type = <1>;
 			linux,code = <115>;
 			gpio-key,wakeup;
@@ -34,8 +39,19 @@
 	};
 };
 
+/* serial console */
+#ifdef SOC_MSM8937
+&blsp1_uart2 {
+#else
 &blsp1_uart0 {
+#endif
 	status = "ok";
 	pinctrl-names = "default";
 	pinctrl-0 = <&uart_console_active>;
 };
+
+#ifndef SOC_MSM8937
+&pm8953_typec {
+	status = "disabled";
+};
+#endif

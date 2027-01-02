@@ -1,0 +1,56 @@
+/* Copyright (c) 2016-2018, Motorola Mobility Inc. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/*
+ * Common part of the Motorola MSM89xx devices. Every board .dts defines
+ * DEVICE_<NAME>, plus SOC_SDM450 or SOC_MSM8937 when it is not an MSM8953,
+ * before including this file and then <name>/<name>.dtsi.
+ */
+
+#if defined(SOC_MSM8937)
+/* includes msm8937-pinctrl.dtsi */
+#include "../../msm8937.dtsi"
+#include "../../pmi8950.dtsi"
+#else
+#if defined(SOC_SDM450)
+#include "../../sdm450.dtsi"
+#else
+#include "../../msm8953.dtsi"
+#endif
+#include "../../pmi8950.dtsi"
+#include "../../msm8953-pinctrl.dtsi"
+#endif
+
+/* Moto */
+#include "pmi8950.dtsi"
+#include "carrier-channel-ids.dtsi"
+#include "include/moto-mem-reserve.h"
+#include "dsi-panel/dsi-panel-mot-dummy-qhd-video.dtsi"
+
+/* Shared */
+#include "android.dtsi"
+#include "thermal.dtsi"
+#include "storage.dtsi"
+#include "reserved-memory.dtsi"
+#include "bus.dtsi"
+#include "display.dtsi"
+#include "misc.dtsi"
+#include "pinctrl.dtsi"
+#include "regulator.dtsi"
+#include "audio.dtsi"
+#include "battery.dtsi"
+#include "camera.dtsi"
+#include "soc.dtsi"
+#include "nfc.dtsi"
+#include "usb.dtsi"
+#include "fingerprint.dtsi"
+#include "touchscreen.dtsi"

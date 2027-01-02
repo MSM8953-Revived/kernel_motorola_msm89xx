@@ -1,7 +1,3 @@
-/ {
-	qcom,enable-legacy-adsp-hacks;
-};
-
 &int_codec {
 #ifndef OPTION_USE_WSA_CODEC
 	/delete-property/ asoc-wsa-codec-names;

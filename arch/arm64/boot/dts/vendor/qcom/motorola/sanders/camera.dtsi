@@ -11,8 +11,6 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/camera.dtsi"
-
 &soc {
 	led_flash1: qcom,camera-gpio-flash {
 		cell-index = <2>;

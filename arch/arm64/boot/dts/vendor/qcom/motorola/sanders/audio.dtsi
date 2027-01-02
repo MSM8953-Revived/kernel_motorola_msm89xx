@@ -1,14 +1,4 @@
-#include "../common/audio.dtsi"
-
 &soc {
-	/delete-node/ wsa881x_analog_vi_gpio;
-
-	dummy_vreg: dummy_vreg {
-		compatible = "regulator-fixed";
-		status = "ok";
-		regulator-name = "dummy_vreg";
-		regulator-always-on;
-	};
 
 	cdc_cs35l35_mclk: cdc_cs35l35_mi2s_gpios {
 		compatible = "qcom,msm-cdc-pinctrl";
@@ -135,14 +125,5 @@
 		cirrus,boost-ind-nanohenry = <1000>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&cs35l35_irq_default &cs35l35_reset_default>;
-	};
-};
-
-&slim_msm {
-	status = "disabled";
-	/delete-node/ tasha_codec;
-	marley-codec {
-		compatible = "cirrus,marley-slim-audio";
-		elemental-addr = [00 7F 60 63 FA 01];
 	};
 };

@@ -1,9 +1,0 @@
-#include "../common/storage.dtsi"
-
-&sdhc_2 {
-	interrupt-map = <0 &intc 0 125 0
-		1 &intc 0 221 0
-		2 &tlmm 133 0>;
-	cd-gpios = <&tlmm 133 0x1>;
-	qcom,cd-wakeup;
-};

@@ -10,7 +10,6 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/display.dtsi"
 #include "dsi-panel/dsi-panel-mot-tianma-586-720p-vid.dtsi"
 #include "dsi-panel/dsi-panel-mot-nova-586-hd-vid.dtsi"
 
@@ -19,25 +18,6 @@
 	qcom,switch-freq-khz = <600>;
 };
 
-&pmx_mdss {
-	mdss_dsi_active {
-		config {
-			/delete-property/ output-high;
-		};
-	};
-
-	mdss_dsi_suspend {
-		config {
-			output-high;
-		};
-	};
-};
-
 &mdss_dsi0 {
 	qcom,dsi-pref-prim-pan = <&mot_tianma_586_720p_vid_v0>;
-};
-
-&mdss_dsi1_pll {
-	/delete-property/ qcom,dsi-pll-ssc-en;
-	/delete-property/ qcom,dsi-pll-ssc-mode;
 };

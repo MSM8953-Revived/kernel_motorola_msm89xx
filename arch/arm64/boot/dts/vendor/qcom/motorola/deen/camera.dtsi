@@ -11,22 +11,12 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/camera.dtsi"
-
 &pmi8950_flash0 {
 	qcom,current = <1000>;
 };
 
-&pmi8950_flash1 {
-	qcom,current = <625>;
-};
-
 &pmi8950_torch0 {
 	qcom,current = <170>;
-};
-
-&pmi8950_torch1 {
-	qcom,current = <100>;
 };
 
 &cci {
@@ -169,7 +159,6 @@
 		qcom,page8 = <1 0x0A00 2 0x01 1 0>;
 		qcom,poll8 = <0 0x0 2 0x0 1 0>;
 		qcom,mem8 = <64 0x0A04 2 0x0 1 0>;//tes1 pass
-
 
 		//read page 24
 		qcom,page9 = <1 0x0100 2 0x01 1 0>;

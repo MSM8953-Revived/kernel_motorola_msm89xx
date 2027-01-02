@@ -10,69 +10,7 @@
  * GNU General Public License for more details.
  */
 
-#include "../common/pinctrl.dtsi"
-
 &tlmm{
-	i2c_3 {
-		i2c_3_active: i2c_3_active {
-			/* active state */
-			mux {
-				pins = "gpio10", "gpio11";
-				function = "blsp_i2c3";
-			};
-
-			config {
-				pins = "gpio10", "gpio11";
-				drive-strength = <2>;
-				bias-disable;
-			};
-		};
-
-		i2c_3_sleep: i2c_3_sleep {
-			/* suspended state */
-			mux {
-				pins = "gpio10", "gpio11";
-				function = "blsp_i2c3";
-			};
-
-			config {
-				pins = "gpio10", "gpio11";
-				drive-strength = <2>;
-				bias-disable;
-			};
-		};
-	};
-
-	i2c_5 {
-		i2c_5_active: i2c_5_active {
-			/* active state */
-			mux {
-				pins = "gpio18", "gpio19";
-				function = "blsp_i2c5";
-			};
-
-			config {
-				pins = "gpio18", "gpio19";
-				drive-strength = <2>;
-				bias-disable;
-			};
-		};
-
-		i2c_5_sleep: i2c_5_sleep {
-			/* suspended state */
-			mux {
-				pins = "gpio18", "gpio19";
-				function = "gpio";
-			};
-
-			config {
-				pins = "gpio18", "gpio19";
-				drive-strength = <2>;
-				bias-disable;
-			};
-		};
-	};
-
 	i2c_7 {
 		i2c_7_active: i2c_7_active {
 			/* active state */
@@ -172,7 +110,8 @@
 			output-low;
 		};
 	};
-		/* DTV interrupt pin */
+
+	/* DTV interrupt pin */
 	dtv_input_default: dtv-irq-default {
 		mux {
 			pins = "gpio38";
@@ -181,62 +120,6 @@
 		config {
 			pins = "gpio38";
 			bias-pull-up; /* pull up */
-		};
-	};
-
-	spi_8 {
-		spi_8_active: spi_8_active {
-			mux {
-				/* MOSI, MISO, CLK */
-				pins = "gpio96", "gpio97", "gpio99";
-				function = "blsp_spi8";
-			};
-
-			config {
-				pins = "gpio96", "gpio97", "gpio99";
-				drive-strength = <12>; /* 12 MA */
-				bias-disable = <0>; /* No PULL */
-			};
-		};
-
-		spi_8_sleep: spi_8_sleep {
-			mux {
-				/* MOSI, MISO, CLK */
-				pins = "gpio96", "gpio97", "gpio99";
-				function = "blsp_spi8";
-			};
-
-			config {
-				pins = "gpio96", "gpio97", "gpio99";
-				drive-strength = <2>; /* 2 MA */
-				bias-pull-down; /* PULL Down */
-			};
-		};
-
-		spi8_cs0_active: cs0_active {
-			mux {
-				pins = "gpio98";
-				function = "blsp_spi8";
-			};
-
-			config {
-				pins = "gpio98";
-				drive-strength = <2>;
-				bias-disable = <0>;
-			};
-		};
-
-		spi8_cs0_sleep: cs0_sleep {
-			mux {
-				pins = "gpio98";
-				function = "blsp_spi8";
-			};
-
-			config {
-				pins = "gpio98";
-				drive-strength = <2>;
-				bias-disable = <0>;
-			};
 		};
 	};
 
@@ -296,44 +179,6 @@
 		};
 	};
 
-	pmx_nfc_irq {
-		pins = "gpio17";
-		qcom,pin-func = <0>;
-		qcom,num-grp-pins = <1>;
-		label = "nfc_irq";
-
-		nfc_irq_default: default {
-			bias-pull-down;
-			drive-strength = <2>;
-		};
-	};
-
-	pmx_nfc_pwr {
-		pins = "gpio16";
-		qcom,num-grp-pins = <1>;
-		qcom,pin-func = <0>;
-		label = "nfc_pwr";
-
-		nfc_pwr_default: default {
-			bias-pull-down;
-			output-low;
-			drive-strength = <2>;
-		};
-	};
-
-	pmx_nfc_firm {
-		pins = "gpio62";
-		qcom,num-grp-pins = <1>;
-		qcom,pin-func = <0>;
-		label = "nfc_firm";
-
-		nfc_firm_default: default {
-			bias-pull-down;
-			output-low;
-			drive-strength = <2>;
-		};
-	};
-
 	ltr559_int_pin {
 		ltr559_default: ltr559_default {
 			mux {
@@ -359,6 +204,3 @@
 		};
 	};
 };
-
-/delete-node/ &hsuart_active;
-/delete-node/ &hsuart_sleep;
